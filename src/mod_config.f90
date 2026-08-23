@@ -22,6 +22,9 @@ module mod_config
      real(dp) :: bx0 = 0.0_dp, by0 = 0.0_dp, bz0 = 1.0_dp ! campo magnético uniforme [tesla]
      real(dp) :: ex0 = 0.1_dp, ey0 = 0.0_dp, ez0 = 0.0_dp ! campo eléctrico uniforme [volt/m]
 
+     real(dp) :: dipole_B0 = 1.0_dp
+     real(dp) :: dipole_rT = 0.2_dp
+
      integer :: npart = 10000, nsteps = 200
      real(dp) :: dt = 1.0e-3_dp ! paso de tiempo en segundos
      real(dp) :: temperature = 1.0_dp
@@ -55,20 +58,21 @@ contains
     character(len=*), intent(in) :: filename
     type(config_t), intent(inout) :: cfg
 
-    character(len=256) :: field_source, file_type, field_file
-    integer :: nx, ny, nz
-    real(dp) :: xmin, xmax, ymin, ymax, zmin, zmax
-    real(dp) :: bx0, by0, bz0, ex0, ey0, ez0
-    integer :: npart, nsteps
-    real(dp) :: dt, temperature, q_particle, m_particle, kb
-    logical :: use_exb_drift, use_gradb_drift, use_curvature_drift, use_mirror_force
-    real(dp) :: exb_factor
-    character(len=256) :: boundary_condition, output_dir, output_prefix
-    integer :: nbins_energy, random_seed
-    integer :: unit, ios
-    logical :: exists
-    logical :: write_trajectories
-    integer :: trajectory_npart, trajectory_stride, trajectory_nids
+    character(len=256)      :: field_source, file_type, field_file
+    integer   :: nx, ny, nz
+    real(dp)  :: xmin, xmax, ymin, ymax, zmin, zmax
+    real(dp)  :: bx0, by0, bz0, ex0, ey0, ez0
+    integer   :: npart, nsteps
+    real(dp)  :: dt, temperature, q_particle, m_particle, kb
+    real (dp) :: dipole_B0, dipole_rT
+    logical   :: use_exb_drift, use_gradb_drift, use_curvature_drift, use_mirror_force
+    real(dp)  :: exb_factor
+    character(len=256)      :: boundary_condition, output_dir, output_prefix
+    integer   :: nbins_energy, random_seed
+    integer   :: unit, ios
+    logical   :: exists
+    logical   :: write_trajectories
+    integer   :: trajectory_npart, trajectory_stride, trajectory_nids
     integer, dimension(100) :: trajectory_ids
 
     namelist /run_config/ field_source, file_type, field_file, &
@@ -78,8 +82,9 @@ contains
          use_exb_drift, use_gradb_drift, use_curvature_drift, use_mirror_force, &
          exb_factor, boundary_condition, output_dir, output_prefix, &
          nbins_energy, random_seed, &
+         dipole_B0, dipole_rT, &
          write_trajectories, trajectory_npart, trajectory_stride, &
-          trajectory_nids, trajectory_ids
+         trajectory_nids, trajectory_ids
 
     field_source = cfg%field_source
     file_type = cfg%file_type
@@ -110,6 +115,8 @@ contains
     trajectory_npart = cfg%trajectory_npart
     trajectory_nids = cfg%trajectory_nids
     trajectory_ids = cfg%trajectory_ids
+    dipole_B0 = cfg%dipole_B0
+    dipole_rT = cfg%dipole_rT
 
     inquire(file=trim(filename), exist=exists)
     if (.not. exists) then
@@ -172,5 +179,7 @@ contains
     write(*,*) " trajectory_npart = ", cfg%trajectory_npart
     write(*,*) " trajectory_stride = ", cfg%trajectory_stride
     write(*,*) " trajectory_nids = ", cfg%trajectory_nids
+    write(*,*) " dipole_B0 = ", cfg%dipole_B0
+    write(*,*) " dipole_rT = ", cfg%dipole_rT
   end subroutine print_config
 end module mod_config

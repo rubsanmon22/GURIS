@@ -45,6 +45,8 @@ program gc_particles
   select case (trim(cfg%field_source))
   case ('analytic')
      call build_analytic_fields(cfg, grid)
+  case ('dipole')
+     call build_dipole_fields(cfg, grid)
   case ('file')
      call read_fields_from_file(cfg, grid)
   case default

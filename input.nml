@@ -1,21 +1,22 @@
 &run_config
   ! field_source = "analytic" usa un campo uniforme interno.
   ! field_source = "file" lee un TXT con columnas: x y z Bx By Bz Ex Ey Ez.
-  field_source = "file"
+  ! field_source = dipole usa el campo dipolar
+  field_source = "dipole"
   file_type    = "txt"
-  field_file   = "fields_dipole.txt"
+  field_file   = "fields_uniform.txt"
 
   ! Grilla cartesiana uniforme.
   nx = 32
   ny = 32
   nz = 32
 
-  xmin = -50.0d0
-  xmax = 50.0d0
-  ymin = -50.0d0
-  ymax = 50.0d0
-  zmin = -50.0d0
-  zmax = 50.0d0
+  xmin = -3.189d7
+  xmax = 3.189d7
+  ymin = -3.189d7
+  ymax = 3.189d7
+  zmin = -3.189d7
+  zmax = 3.189d7
 
   ! Campo uniforme de prueba.
   ! B = (0,0,1), E = (0.1,0,0)
@@ -23,17 +24,24 @@
   bx0 = 1.0d0
   by0 = 1.0d0
   bz0 = 1.0d0
-  ex0 = 0.1d0
-  ey0 = 0.1d0
-  ez0 = 0.1d0
+
+  ex0 = 0.0d0
+  ey0 = 0.0d0
+  ez0 = 0.0d0
+
+  ! Parámetro de dipolo
+  dipole_B0 = 3.07d-5 ! Campo terrestre
+  dipole_rT = 6.378d6 ! Radio de la tierra
+
 
   ! Particulas.
   npart       = 1
-  nsteps      = 200
+  nsteps      = 50000
   dt          = 1.0d-3
-  temperature = 1700.0d0
-  q_particle  = -1.602d-19
-  m_particle  = 9.109d-31
+  temperature = 100.0d0
+  q_particle  = 1.602d-19 !(+ protón // - electrón) 
+!  m_particle  = 9.109d-31 !electron
+  m_particle  = 1.673e-27 !proton
   kb          = 1.381d-23
 
   ! Terminos de centro guia.

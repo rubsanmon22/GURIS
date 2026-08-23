@@ -44,6 +44,10 @@ contains
     type(field_sample_t)              :: fs
     logical                           :: inside
 
+    ! Conversión angular
+    real (dp) :: pi = 4.0_dp*atan(1.0_dp)
+    real (dp) :: v0, pitch_rad, v_perp
+
     call allocate_particles(part,cfg%npart)
 
     ! sigma_v = sqrt(kb * T / m)
@@ -55,81 +59,102 @@ contains
     cy = 0.5_dp*(cfg%ymin + cfg%ymax)
     cz = 0.5_dp*(cfg%zmin + cfg%zmax)
 
-    do ip=1,part%np
-
-!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-! Distribución esferica centrada en el centro del dominio de simulación
-!    do
-!      px = -R_max + 2.0_dp*R_max*uniform_random()
-!      py = -R_max + 2.0_dp*R_max*uniform_random()
-!      pz = -R_max + 2.0_dp*R_max*uniform_random()
-!      ! Chequeo si la partícula esta dentro de la esfera de radio R_max
-!      if (px**2 + py**2 + pz**2 <= R_max**2) exit
-!    end do
-
-! Desplazo el origen de la distribución esférica al centro del dominio de simulación
-!    part%x(ip)= px + cx
-!    part%y(ip)= py + cy
-!    part%z(ip)= pz + cz
-!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-      
-      
-!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-!       Distribución esferica (anular) de partiículas
-!    do
-!      px = -R_max + 2.0_dp*R_max*uniform_random()
-!      py = -R_max + 2.0_dp*R_max*uniform_random()
-!      pz =  0.0_dp!-R_max + 2.0_dp*R_max*uniform_random()
-! Chequeo si la partícula esta dentro de la esfera de radio R_max
-!      if (px**2 + py**2 + pz**2 <= R_max**2) exit
-!    end do
+  ! MAIN LOOP DE PARTÍCULAS
     
-    part%x(ip)=px
-    part%y(ip)=py
-    part%z(ip)=pz
-!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-      
-      
-!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-!       PARTÍCULAS PUESTAS ALEATORIAMENTE EN EL DOMINIO DE SIMULACIÓN           
-!      rx=uniform_random(); ry=uniform_random(); rz=uniform_random()
-!       initial position xp = xmin + random*(xmax - xmin)
-!      part%x(ip)=cfg%xmin + rx*(cfg%xmax-cfg%xmin)
-!      part%y(ip)=cfg%ymin + ry*(cfg%ymax-cfg%ymin)
-!      part%z(ip)=cfg%zmin + rz*(cfg%zmax-cfg%zmin)
-!       if xp > xmax, xp = xmax - value*(xmax-xmin)
-!      if (part%x(ip) >= grid%xmax) part%x(ip)=grid%xmax-eps*(grid%xmax-grid%xmin)
-!      if (part%y(ip) >= grid%ymax) part%y(ip)=grid%ymax-eps*(grid%ymax-grid%ymin)
-!      if (part%z(ip) >= grid%zmax) part%z(ip)=grid%zmax-eps*(grid%zmax-grid%zmin)
-!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+    do ip=1,part%np
+      if (cfg%npart == 1) then
+        ! ====================================================================
+        ! CASO A: INYECCIÓN DETERMINISTA (TESIS VALERIA SIEYRA)
+        ! ====================================================================
+        ! 1. Posición inicial: x = 4 radios terrestres, y y z en el plano ecuatorial
+        part%x(ip) = 2.5512e7_dp
+        part%y(ip) = -2.9976e5_dp
+        part%z(ip) = 0.0_dp
 
-!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-! PARTÍCULA PUESTA EN LUGAR ESPECÍFICO DEL DOMINIO DE SIMULACIÓN
-      part%x(ip)=10.0_dp
-      part%y(ip)=0.0_dp
-      part%z(ip)=0.0_dp
-!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+        ! 2. Interpolar el campo B en la posición exacta de inyección usando CIC
+        call cic_sample_fields(grid, part%x(ip), part%y(ip), part%z(ip), fs, inside)
 
+        if (inside) then
+           ! 3. Velocidad inicial de la tesis: v0 = 30780 km/s (3.078d7 m/s)
+           v0        = 3.078e7_dp
+           pitch_rad = 30.0_dp * pi / 180.0_dp
 
-!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-!     Distribución de velocidades Maxwelliana         
-       ! vpar = sigma_v * gaussian random
-       part%vpar(ip)=sigma_v*gaussian_random()
+           ! Velocidad paralela: v_par = v0 * cos(pitch)
+           part%vpar(ip) = v0 * cos(pitch_rad)
 
-       ! vperp1,2 = sigma_v*gaussian
-       vperp1=sigma_v*gaussian_random(); vperp2=sigma_v*gaussian_random()
+           ! Velocidad perpendicular: v_perp = v0 * sin(pitch)
+           v_perp        = v0 * sin(pitch_rad)
 
-       ! vperp2_tot = vperp1**2 + vperp2**2
-       vperp2_tot=vperp1*vperp1 + vperp2*vperp2
-!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+           ! Momento magnético adiabático exacto: mu = m * v_perp^2 / (2 * B)
+           part%mu(ip)   = 0.5_dp * cfg%m_particle * (v_perp**2) / fs%bmag
+        else
+           write(*,*) "ERROR: ¡La partícula de calibración se inicializó fuera de la grilla!"
+           stop
+        end if
 
-       ! to obtain Bmag in the particle position and calculate mu = 0.5 m vperp2_tot / Bmag
-       call cic_sample_fields(grid,part%x(ip),part%y(ip),part%z(ip),fs,inside)
-       if (.not. inside .or. fs%bmag <= 0.0_dp) then
-          part%active(ip)=.false.; part%mu(ip)=0.0_dp
-       else
-          part%mu(ip)=0.5_dp*cfg%m_particle*vperp2_tot/fs%bmag
-       end if
+      else
+        ! ====================================================================
+        ! CASO B: DISTRIBUCIÓN ESTÁNDAR (ENSAMBLE TÉRMICO ORIGINAL)
+        ! ====================================================================
+        
+        ! --- Bloque 1: POSICIONES ---
+        
+        ! [Opción 1: Distribución esférica centrada en el dominio]
+        ! do
+        !   px = -R_max + 2.0_dp *R_max* uniform_random()
+        !   py = -R_max + 2.0_dp *R_max* uniform_random()
+        !   pz = -R_max + 2.0_dp *R_max* uniform_random()
+        !   if (px**2 + py**2 + pz**2 <= R_max**2) exit
+        ! end do
+        ! part%x(ip) = px + cx
+        ! part%y(ip) = py + cy
+        ! part%z(ip) = pz + cz
+
+        ! [Opción 2: Distribución esférica (anular)]
+        ! do
+        !   px = -R_max + 2.0_dp *R_max* uniform_random()
+        !   py = -R_max + 2.0_dp *R_max* uniform_random()
+        !   pz = 0.0_dp
+        !   if (px**2 + py**2 + pz**2 <= R_max**2) exit
+        ! end do
+        ! part%x(ip) = px + cx
+        ! part%y(ip) = py + cy
+        ! part%z(ip) = pz + cz
+
+        ! [Opción 3: Partículas puestas aleatoriamente en toda la caja (Activa por defecto)]
+        rx = uniform_random(); ry = uniform_random(); rz = uniform_random()
+        part%x(ip) = cfg%xmin + rx * (cfg%xmax - cfg%xmin)
+        part%y(ip) = cfg%ymin + ry * (cfg%ymax - cfg%ymin)
+        part%z(ip) = cfg%zmin + rz * (cfg%zmax - cfg%zmin)
+
+        ! Control de bordes para evitar fugas en el paso cero
+        if (part%x(ip) >= grid%xmax) part%x(ip) = grid%xmax - eps * (grid%xmax - grid%xmin)
+        if (part%y(ip) >= grid%ymax) part%y(ip) = grid%ymax - eps * (grid%ymax - grid%ymin)
+        if (part%z(ip) >= grid%zmax) part%z(ip) = grid%zmax - eps * (grid%zmax - grid%zmin)
+
+        ! --- Bloque 2: Velocidades Térmicas ---
+        
+        ! Velocidad paralela (distribución normal)
+        part%vpar(ip) = sigma_v * gaussian_random()
+
+        ! Velocidades perpendiculares para el cálculo aleatorio de mu
+        vperp1 = gaussian_random() * sigma_v
+        vperp2 = gaussian_random() * sigma_v
+        vperp2_tot = vperp1**2 + vperp2**2
+
+        ! Obtener el campo magnético local para definir mu
+        call cic_sample_fields(grid, part%x(ip), part%y(ip), part%z(ip), fs, inside)
+        if (inside) then
+           part%mu(ip) = 0.5_dp * cfg%m_particle * vperp2_tot / fs%bmag
+        else
+           part%mu(ip) = 0.0_dp
+           part%active(ip) = .false.
+        end if
+
+      end if
+
+    part%active(ip) = .true. ! Inicialmente todas las partículas están activas 
+
     end do
   end subroutine initialize_particles
 end module mod_particles

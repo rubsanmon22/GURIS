@@ -49,7 +49,7 @@ fields:
 dipole:
 	python3 scripts/make_dipole_txt.py
 
-run: all fields dipole
+run: all fields
 	./$(EXE)
 
 plot:
