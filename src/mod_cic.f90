@@ -10,6 +10,7 @@ module mod_cic
   use mod_precision
   use mod_grid
   implicit none
+  
   type :: field_sample_t
      real(dp) :: ex=0.0_dp, ey=0.0_dp, ez=0.0_dp
      real(dp) :: bx=0.0_dp, by=0.0_dp, bz=0.0_dp
