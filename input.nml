@@ -2,9 +2,9 @@
   ! field_source = "analytic" usa un campo uniforme interno.
   ! field_source = "file" lee un TXT con columnas: x y z Bx By Bz Ex Ey Ez.
   ! field_source = dipole usa el campo dipolar
-  field_source = "dipole"
+  field_source = "file"
   file_type    = "txt"
-  field_file   = "fields_uniform.txt"
+  field_file   = "output/gc_txt_fields.dat"
 
   ! Grilla cartesiana uniforme.
   nx = 64
