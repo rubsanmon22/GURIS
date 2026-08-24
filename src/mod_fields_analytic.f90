@@ -63,9 +63,10 @@ contains
             do i=1, grid%nx
                 ! Coordenadas relativas al centro del dominio
                 xx = grid%x(i) - xc
-                yy = grid%y(i) - yc
-                zz = grid%z(i) - zc
+                yy = grid%y(j) - yc
+                zz = grid%z(k) - zc
                 rr = sqrt(xx**2 + yy**2 + zz**2)
+                print*, xx, yy, zz, rr
 
               if (rr > 1.0d0-10) then ! Evito dividir por cero
 
@@ -78,6 +79,7 @@ contains
                 grid%bx(i,j,k) = factor * 3.0_dp * xx * zz
                 grid%by(i,j,k) = factor * 3.0_dp * yy * zz
                 grid%bz(i,j,k) = factor * (2.0_dp * zz**2 - xx**2 - yy**2)
+                ! print*, xx, yy, zz, 2*zz*zz - xx*xx - yy*yy
               else
                 grid%bx(i,j,k) = 0.0_dp
                 grid%by(i,j,k) = 0.0_dp
