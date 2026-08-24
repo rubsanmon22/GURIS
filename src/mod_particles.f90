@@ -62,14 +62,24 @@ contains
   ! MAIN LOOP DE PARTÍCULAS
     
     do ip=1,part%np
+    
       if (cfg%npart == 1) then
         ! ====================================================================
-        ! CASO A: INYECCIÓN DETERMINISTA (TESIS VALERIA SIEYRA)
+        ! CASO A: INYECCIÓN DETERMINISTA (TESIS VALE SIEYRA)
         ! ====================================================================
         ! 1. Posición inicial: x = 4 radios terrestres, y y z en el plano ecuatorial
-        part%x(ip) = 2.5512e7_dp
+
+        if (trim(cfg%field_source) == "dipole") then
+        ! Inyectamos el protón en el plano ecuatorial a 4 Radios Terrestres (en metros)
+        part%x(ip) = 4.0_dp * cfg%dipole_rT
         part%y(ip) = 0.0_dp
         part%z(ip) = 0.0_dp
+        else
+        ! Caso uniforme clásico de prueba (caja pequeña)
+        part%x(ip) = 0.5_dp
+        part%y(ip) = 0.0_dp
+        part%z(ip) = 0.0_dp
+        end if
 
         ! 2. Interpolar el campo B en la posición exacta de inyección usando CIC
         call cic_sample_fields(grid, part%x(ip), part%y(ip), part%z(ip), fs, inside)

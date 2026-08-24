@@ -109,7 +109,8 @@ contains
       call ensure_output_dir(cfg)
       filename=trim(cfg%output_dir)//'/'//trim(cfg%output_prefix)//'_trajectories.dat'
       open(newunit=unit, file=trim(filename), status='replace', action='write')
-      write(unit, '(A)') '# id step x y z vpar mu active'
+      write(unit, '(A)') '# step time id x y z active'
+      
   end subroutine open_trajectory_file
 
   subroutine write_trajectory(cfg, unit, istep, time, part)
@@ -123,14 +124,17 @@ contains
          do ip=1, cfg%trajectory_nids
             idx = cfg%trajectory_ids(ip)
             if (idx >= 1 .and. idx <= part%np) then
-               write(unit, '(I8,1X,ES24.15,1X,I10,1X,3(ES24.15,1X),L1)') &
-                  istep, time, idx, part%x(idx), part%y(idx), part%z(idx), part%active(idx)
+               ! Cambiamos el formato a 5 reales (x, y, z, vpar, mu) antes del lógico L1
+               write(unit, '(I8, 1X, ES24.15, 1X, I10, 1X, 5(ES24.15, 1X), L1)') &
+                  istep, time, idx, part%x(idx), part%y(idx), part%z(idx), &
+                  part%vpar(idx), part%mu(idx), part%active(idx)
             end if
          end do
       else
-         do idx = 1, min(cfg%trajectory_npart, part%np)
-            write(unit, '(I8, 1X, ES24.15,1X,I10,1X,3(ES24.15,1X),L1)') &
-               istep, time, idx, part%x(idx), part%y(idx), part%z(idx), part%active(idx)
+         do idx = 1, min(cfg%trajectory_npart, part%np)          
+            write(unit, '(I8, 1X, ES24.15, 1X, I10, 1X, 5(ES24.15, 1X), L1)') &
+               istep, time, idx, part%x(idx), part%y(idx), part%z(idx), &
+               part%vpar(idx), part%mu(idx), part%active(idx)
          end do
       end if
    end subroutine write_trajectory

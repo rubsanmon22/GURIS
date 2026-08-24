@@ -13,15 +13,25 @@ module mod_fields_analytic
 contains
 
   subroutine build_analytic_fields(cfg, grid)
+
     type(config_t), intent(in) :: cfg
     type(grid_t), intent(out) :: grid
     integer :: i, j, k
+
     call allocate_base_grid(grid, cfg%nx, cfg%ny, cfg%nz)
     call set_uniform_coordinates(grid, cfg%xmin, cfg%xmax, cfg%ymin, cfg%ymax, cfg%zmin, cfg%zmax)
-    do k=1,grid%nz; do j=1,grid%ny; do i=1,grid%nx
-       grid%bx(i,j,k)=cfg%bx0; grid%by(i,j,k)=cfg%by0; grid%bz(i,j,k)=cfg%bz0
-       grid%ex(i,j,k)=cfg%ex0; grid%ey(i,j,k)=cfg%ey0; grid%ez(i,j,k)=cfg%ez0
-    end do; end do; end do
+
+    do k=1,grid%nz
+      do j=1,grid%ny
+        do i=1,grid%nx
+
+          grid%bx(i,j,k)=cfg%bx0; grid%by(i,j,k)=cfg%by0; grid%bz(i,j,k)=cfg%bz0
+          grid%ex(i,j,k)=cfg%ex0; grid%ey(i,j,k)=cfg%ey0; grid%ez(i,j,k)=cfg%ez0
+
+        end do
+      end do
+    end do
+
   end subroutine build_analytic_fields
 
   subroutine build_dipole_fields (cfg, grid)
@@ -58,7 +68,8 @@ contains
                 rr = sqrt(xx**2 + yy**2 + zz**2)
 
               if (rr > 1.0d0-10) then ! Evito dividir por cero
-                ! Factor com[un de escala del dipolo> -B0*r_T**3/r**5
+
+                ! Factor com[un de escala del dipolo> -B0*r_T**3/rr**5
                 factor = -B0 * r_T**3 / rr**5
 
                 ! Componentes del campo dipolar

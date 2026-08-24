@@ -12,11 +12,11 @@
   nz = 32
 
   xmin = -3.189d7
-  xmax = 3.189d7
+  xmax =  3.189d7
   ymin = -3.189d7
-  ymax = 3.189d7
+  ymax =  3.189d7
   zmin = -3.189d7
-  zmax = 3.189d7
+  zmax =  3.189d7
 
   ! Campo uniforme de prueba.
   ! B = (0,0,1), E = (0.1,0,0)
@@ -39,9 +39,8 @@
   nsteps      = 50000
   dt          = 1.0d-3
   temperature = 1700.0d0
-  q_particle  = 1.602d-19 !(+ protón // - electrón) 
-!  m_particle  = 9.109d-31 !electron
-  m_particle  = 1.673e-27 !proton
+  q_particle  = 1.602d-19
+  m_particle  = 1.673d-27
   kb          = 1.381d-23
 
   ! Terminos de centro guia.
@@ -49,6 +48,7 @@
   use_gradb_drift     = .true.
   use_curvature_drift = .true.
   use_mirror_force    = .true.
+
 
   !Trayectorias
   write_trajectories = .true.
@@ -75,4 +75,7 @@
   nbins_energy  = 80
 
   random_seed = 12345
+
+! Integrador temporal: "rk2" (segundo orden) o "rk4" (cuarto orden)
+  integrator = "rk2"
 /
