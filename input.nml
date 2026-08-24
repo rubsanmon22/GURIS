@@ -38,7 +38,7 @@
   npart       = 1
   nsteps      = 50000
   dt          = 1.0d-3
-  temperature = 100.0d0
+  temperature = 1700.0d0
   q_particle  = 1.602d-19 !(+ protón // - electrón) 
 !  m_particle  = 9.109d-31 !electron
   m_particle  = 1.673e-27 !proton

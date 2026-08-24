@@ -68,7 +68,7 @@ contains
         ! ====================================================================
         ! 1. Posición inicial: x = 4 radios terrestres, y y z en el plano ecuatorial
         part%x(ip) = 2.5512e7_dp
-        part%y(ip) = -2.9976e5_dp
+        part%y(ip) = 0.0_dp
         part%z(ip) = 0.0_dp
 
         ! 2. Interpolar el campo B en la posición exacta de inyección usando CIC
