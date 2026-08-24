@@ -71,6 +71,7 @@ contains
 
                 ! Factor com[un de escala del dipolo> -B0*r_T**3/rr**5
                 factor = -B0 * r_T**3 / rr**5
+                !Print*,B0, r_T, rr
 
                 ! Componentes del campo dipolar
 

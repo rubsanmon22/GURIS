@@ -164,6 +164,8 @@ contains
     cfg%trajectory_npart = trajectory_npart
     cfg%trajectory_nids = trajectory_nids
     cfg%trajectory_ids = trajectory_ids
+    cfg%dipole_B0 = dipole_B0
+    cfg%dipole_rT = dipole_rT
     
   end subroutine read_config
 
