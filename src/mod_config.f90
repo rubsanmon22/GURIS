@@ -49,6 +49,8 @@ module mod_config
      integer :: trajectory_npart = 0
      integer:: trajectory_nids = 0
      integer, dimension(100) :: trajectory_ids = 0
+
+     
      
   end type config_t
 

@@ -75,7 +75,4 @@
   nbins_energy  = 80
 
   random_seed = 12345
-
-! Integrador temporal: "rk2" (segundo orden) o "rk4" (cuarto orden)
-  integrator = "rk2"
 /

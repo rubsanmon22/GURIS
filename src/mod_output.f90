@@ -139,4 +139,38 @@ contains
       end if
    end subroutine write_trajectory
 
+   subroutine write_fields(cfg, grid)
+      type(config_t), intent(in) :: cfg
+      type(grid_t), intent(in) :: grid
+      integer :: unit, i, j, k
+      character(len=1024) :: filename
+      real(dp) :: bmag, emag
+
+      ! Abrir archivo para escribir los campos
+      call ensure_output_dir(cfg)
+      filename = trim(cfg%output_dir)//'/'//trim(cfg%output_prefix)//'_fields.dat'
+
+      open(newunit=unit, file=trim(filename), status='replace', action='write')
+
+      ! Header
+      write(unit, '(A)') '# Sección transversal de campo'
+      write(unit, '(A)') '# x y z Bx By Bz |B| Ex Ey Ez |E|'
+
+      ! Loop sobre la malla en el plano xz
+      do k = 1, grid%nz
+         do j = 1, grid%ny
+            do i = 1, grid%nx
+               bmag = sqrt(grid%bx(i,j,k)**2 + grid%by(i,j,k)**2 + grid%bz(i,j,k)**2)
+               emag = sqrt(grid%ex(i,j,k)**2 + grid%ey(i,j,k)**2 + grid%ez(i,j,k)**2)
+               write(unit, '(ES24.15, 1X, ES24.15, 1X, ES24.15, 1X, ES24.15, 1X, ES24.15, 1X, ES24.15, 1X, ES24.15, 1X, ES24.15, 1X, ES24.15)') &
+               grid%x(i), grid%y(j), grid%z(k), grid%bx(i,j,k), grid%by(i,j,k), grid%bz(i,j,k), bmag, grid%ex(i,j,k), grid%ey(i,j,k), grid%ez(i,j,k), emag
+            end do
+            write(unit, *)  ! Línea en blanco para separar cada fila de la malla            
+         end do
+      end do   
+
+      
+   end subroutine write_fields
+
+
 end module mod_output

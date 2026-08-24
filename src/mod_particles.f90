@@ -71,7 +71,7 @@ contains
 
         if (trim(cfg%field_source) == "dipole") then
         ! Inyectamos el protón en el plano ecuatorial a 4 Radios Terrestres (en metros)
-        part%x(ip) = 4.0_dp * cfg%dipole_rT
+        part%x(ip) = 3.0_dp * cfg%dipole_rT
         part%y(ip) = 0.0_dp
         part%z(ip) = 0.0_dp
         else

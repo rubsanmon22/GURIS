@@ -54,6 +54,9 @@ program gc_particles
      stop
   end select
 
+  write(*,*) ' Se escribe los campos en el archivo: ', trim(cfg%output_dir)//'/'//trim(cfg%output_prefix)//'_fields_slice_xz.dat'
+  call write_fields(cfg, grid)
+
   write(*,*) 'Computing derived fields...'
   call compute_derived_fields(grid)
 
