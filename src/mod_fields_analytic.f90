@@ -66,7 +66,7 @@ contains
                 yy = grid%y(j) - yc
                 zz = grid%z(k) - zc
                 rr = sqrt(xx**2 + yy**2 + zz**2)
-                print*, xx, yy, zz, rr
+                !print*, xx, yy, zz, rr
 
               if (rr > 1.0d0-10) then ! Evito dividir por cero
 

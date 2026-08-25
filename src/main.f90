@@ -42,20 +42,25 @@ program gc_particles
   call read_config(trim(input_file), cfg)
   call print_config(cfg)
 
-  select case (trim(cfg%field_source))
-  case ('analytic')
-     call build_analytic_fields(cfg, grid)
-  case ('dipole')
-     call build_dipole_fields(cfg, grid)
-  case ('file')
-     call read_fields_from_file(cfg, grid)
-  case default
+   select case (trim(cfg%field_source))
+      case ('analytic')
+         call build_analytic_fields(cfg, grid)
+         write(*,*) ' Se escribe los campos en el archivo:', trim(cfg%output_dir)//'/'//trim(cfg%output_prefix)//'_fields.txt'
+         call write_fields(cfg, grid)
+      case ('dipole')
+         call build_dipole_fields(cfg, grid)
+         write(*,*) ' Se escribe los campos en el archivo:', trim(cfg%output_dir)//'/'//trim(cfg%output_prefix)//'_fields.txt'
+         call write_fields(cfg, grid)
+      case ('file')
+         call read_fields_from_file(cfg, grid)
+      case default
      write(*,*) 'ERROR: unsupported field_source: ', trim(cfg%field_source)
      stop
-  end select
+   end select
 
-  write(*,*) ' Se escribe los campos en el archivo: ', trim(cfg%output_dir)//'/'//trim(cfg%output_prefix)//'_fields_slice_xz.dat'
-  call write_fields(cfg, grid)
+
+!   write(*,*) ' Se escribe los campos en el archivo:', trim(cfg%output_dir)//'/'//trim(cfg%output_prefix)//'_fields.txt'
+!   call write_fields(cfg, grid)
 
   write(*,*) 'Computing derived fields...'
   call compute_derived_fields(grid)

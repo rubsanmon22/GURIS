@@ -1,10 +1,10 @@
 &run_config
   ! field_source = "analytic" usa un campo uniforme interno.
   ! field_source = "file" lee un TXT con columnas: x y z Bx By Bz Ex Ey Ez.
-  ! field_source = dipole usa el campo dipolar
-  field_source = "file"
+  ! field_source = "dipole" usa el campo dipolar
+  field_source = "dipole"
   file_type    = "txt"
-  field_file   = "output/gc_txt_fields.dat"
+  field_file   = "dipole.txt"
 
   ! Grilla cartesiana uniforme.
   nx = 64
@@ -36,7 +36,7 @@
 
   ! Particulas.
   npart       = 1
-  nsteps      = 100000
+  nsteps      = 200000
   dt          = 1.0d-3
   temperature = 1700.0d0
   q_particle  = 1.602d-19

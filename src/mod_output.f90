@@ -153,8 +153,8 @@ contains
       open(newunit=unit, file=trim(filename), status='replace', action='write')
 
       ! Header
-      write(unit, '(A)') '# Sección transversal de campo'
-      write(unit, '(A)') '# x y z Bx By Bz |B|'
+      write(unit, '(A)') '# CAMPOS ELECTROMAGNETICOS'
+      write(unit, '(A)') '# x y z Bx By Bz Ex Ey Ez'
 
       ! Loop sobre la malla en el plano xz
       do k = 1, grid%nz
@@ -162,8 +162,8 @@ contains
             do i = 1, grid%nx
                bmag = sqrt(grid%bx(i,j,k)**2 + grid%by(i,j,k)**2 + grid%bz(i,j,k)**2)
                emag = sqrt(grid%ex(i,j,k)**2 + grid%ey(i,j,k)**2 + grid%ez(i,j,k)**2)
-               write(unit, '(ES24.15, 1X, ES24.15, 1X, ES24.15, 1X, ES24.15, 1X, ES24.15, 1X, ES24.15, 1X, ES24.15)') &
-               grid%x(i), grid%y(j), grid%z(k), grid%bx(i,j,k), grid%by(i,j,k), grid%bz(i,j,k), bmag
+               write(unit, '(ES24.15, 1X, ES24.15, 1X, ES24.15, 1X, ES24.15, 1X, ES24.15, 1X, ES24.15, 1X, ES24.15, 1X, ES24.15, 1X, ES24.15)') &
+               grid%x(i), grid%y(j), grid%z(k), grid%bx(i,j,k), grid%by(i,j,k), grid%bz(i,j,k), grid%ex(i,j,k), grid%ey(i,j,k), grid%ez(i,j,k)
             end do
             write(unit, *)  ! Línea en blanco para separar cada fila de la malla            
          end do
