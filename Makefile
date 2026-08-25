@@ -43,8 +43,11 @@ $(BUILD_DIR)/%.o: $(SRC_DIR)/%.f90 | $(BUILD_DIR)
 $(EXE): $(OBJECTS)
 	$(FC) $(OBJECTS) $(LDFLAGS) -o $(EXE)
 
-fields:
+ufields:
 	python3 scripts/make_uniform_txt.py
+
+fields:
+	python3 scripts/plot_fields.py
 
 run: all fields
 	./$(EXE)
