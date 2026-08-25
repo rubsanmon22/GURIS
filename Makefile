@@ -46,9 +46,6 @@ $(EXE): $(OBJECTS)
 fields:
 	python3 scripts/make_uniform_txt.py
 
-dipole:
-	python3 scripts/make_dipole_txt.py
-
 run: all fields
 	./$(EXE)
 
@@ -59,4 +56,4 @@ clean:
 	rm -rf $(BUILD_DIR) $(EXE)
 
 distclean:
-	rm -rf output fields_uniform.txt
+	rm -rf output

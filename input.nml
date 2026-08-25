@@ -4,7 +4,8 @@
   ! field_source = "dipole" usa el campo dipolar
   field_source = "dipole"
   file_type    = "txt"
-  field_file   = "fields/dipole.txt"
+  field_file   = "fields/dipole.txt" ! Lee dipolo en carpeta /fields/
+  ! field_file   = "fields/uniform.txt" ! Lee campo uniforme en carpeta /fields/ basado en el input.nml
 
   ! Grilla cartesiana uniforme.
   nx = 64

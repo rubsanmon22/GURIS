@@ -106,7 +106,8 @@ def main():
     ey0 = float(get(cfg, "ey0", 0.0))
     ez0 = float(get(cfg, "ez0", 0.0))
 
-    field_file = Path(str(get(cfg, "field_file", "fields_uniform.txt")))
+    field_file = Path(__file__).resolve().parent.parent / "fields" / "uniform.txt"
+    field_file.parent.mkdir(parents=True, exist_ok=True)
 
     x = np.linspace(xmin, xmax, nx)
     y = np.linspace(ymin, ymax, ny)
