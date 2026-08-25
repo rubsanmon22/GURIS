@@ -45,11 +45,11 @@ program gc_particles
    select case (trim(cfg%field_source))
       case ('analytic')
          call build_analytic_fields(cfg, grid)
-         write(*,*) ' Se escribe los campos en el archivo:', trim(cfg%output_dir)//'/'//trim(cfg%output_prefix)//'_fields.txt'
+         write(*,*) ' Se escribe los campos en el archivo:', trim(cfg%output_dir)//'/'//trim(cfg%output_prefix)//'_uniform_field.txt'
          call write_fields(cfg, grid)
       case ('dipole')
          call build_dipole_fields(cfg, grid)
-         write(*,*) ' Se escribe los campos en el archivo:', trim(cfg%output_dir)//'/'//trim(cfg%output_prefix)//'_fields.txt'
+         write(*,*) ' Se escribe los campos en el archivo:', trim(cfg%output_dir)//'/'//trim(cfg%output_prefix)//'_dipolar_field.txt'
          call write_fields(cfg, grid)
       case ('file')
          call read_fields_from_file(cfg, grid)
