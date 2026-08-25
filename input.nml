@@ -4,7 +4,7 @@
   ! field_source = "dipole" usa el campo dipolar
   field_source = "dipole"
   file_type    = "txt"
-  field_file   = "dipole.txt"
+  field_file   = "fields/dipole.txt"
 
   ! Grilla cartesiana uniforme.
   nx = 64
