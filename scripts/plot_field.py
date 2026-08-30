@@ -1,106 +1,179 @@
-import numpy as np
-import matplotlib.pyplot as plt
-import matplotlib.colors as mcolors
 import argparse
 from pathlib import Path
+import matplotlib.colors as mcolors
+import matplotlib.pyplot as plt
+import numpy as np
 
 R_T = 6.378e6
 
 
+def find_field_files(fields_dir: Path):
+    fields_dir = Path(fields_dir)
+    if not fields_dir.exists():
+        return []
+    files = [
+        p for p in fields_dir.iterdir()
+        if p.is_file() and p.suffix.lower() in {".txt", ".dat", ".csv"}
+    ]
+    return sorted(files, key=lambda p: p.name.lower())
+
+
+def resolve_field_path(path_arg):
+    project_root = Path(__file__).resolve().parent.parent
+    candidate = Path(path_arg)
+    if candidate.is_absolute():
+        return candidate
+
+    search_paths = [
+        project_root / candidate,
+        project_root / "fields" / candidate,
+        candidate,
+    ]
+    for p in search_paths:
+        if p.exists():
+            return p
+
+    return project_root / "fields" / candidate
+
+
 def load_fields(data_file: Path):
-    # Algunas salidas Fortran parten numeros cientificos entre lineas (p. ej. "E-\n26").
-    # Reparamos ese formato antes de convertir a matriz numerica.
-    raw_text = data_file.read_text()
+    # El formato original de Fortran puede romper notacion cientifica con salto de linea:
+    # "E-\n26" o "E+\n26".
+    raw_text = data_file.read_text(encoding="utf-8")
     clean_text = []
     for line in raw_text.splitlines():
         stripped = line.strip()
-        if not stripped or stripped.startswith("#"):
+        if not stripped or stripped.startswith("#") or stripped.startswith("!"):
             continue
         clean_text.append(stripped)
 
     joined = "\n".join(clean_text)
     joined = joined.replace("E-\n", "E-").replace("E+\n", "E+")
+    joined = joined.replace("D-\n", "D-").replace("D+\n", "D+")
 
     data = np.fromstring(joined, sep=" ")
-    ncols = 11  # x y z Bx By Bz |B| Ex Ey Ez |E|
-    if data.size % ncols != 0:
-        raise ValueError(
-            f"Formato inesperado en {data_file}: se esperaban multiplos de {ncols} columnas, "
-            f"pero se leyeron {data.size} valores."
-        )
+    if data.size == 0:
+        raise ValueError(f"No se leyeron datos numericos en {data_file}")
 
-    return data.reshape((-1, ncols))
+    for ncols in (9, 11):
+        if data.size % ncols == 0:
+            return data.reshape((-1, ncols))
+
+    raise ValueError(
+        f"Formato inesperado en {data_file}: se esperaban multiplos de 9 o 11 columnas, "
+        f"pero se leyeron {data.size} valores."
+    )
+
+
+def extract_field_components(data):
+    if data.shape[1] == 9:
+        x_raw, y_raw, z_raw = data[:, 0], data[:, 1], data[:, 2]
+        bx_raw, by_raw, bz_raw = data[:, 3], data[:, 4], data[:, 5]
+        ex_raw, ey_raw, ez_raw = data[:, 6], data[:, 7], data[:, 8]
+        bmag_raw = np.sqrt(bx_raw**2 + by_raw**2 + bz_raw**2)
+        emag_raw = np.sqrt(ex_raw**2 + ey_raw**2 + ez_raw**2)
+        return x_raw, y_raw, z_raw, bx_raw, by_raw, bz_raw, ex_raw, ey_raw, ez_raw, bmag_raw, emag_raw
+
+    if data.shape[1] == 11:
+        x_raw, y_raw, z_raw = data[:, 0], data[:, 1], data[:, 2]
+        bx_raw, by_raw, bz_raw = data[:, 3], data[:, 4], data[:, 5]
+        bmag_raw = data[:, 6]
+        ex_raw, ey_raw, ez_raw = data[:, 7], data[:, 8], data[:, 9]
+        emag_raw = data[:, 10]
+        return x_raw, y_raw, z_raw, bx_raw, by_raw, bz_raw, ex_raw, ey_raw, ez_raw, bmag_raw, emag_raw
+
+    raise ValueError(f"Formato no soportado: {data.shape[1]} columnas.")
 
 
 def choose_norm(values):
     positive = values[values > 0]
     if positive.size > 0:
-        return mcolors.LogNorm(vmin=positive.min(), vmax=values.max())
-    return mcolors.Normalize(vmin=values.min(), vmax=values.max())
+        vmax = float(np.nanmax(values))
+        return mcolors.LogNorm(vmin=float(np.nanmin(positive)), vmax=vmax)
+    vmin = float(np.nanmin(values))
+    vmax = float(np.nanmax(values))
+    if np.isclose(vmin, vmax):
+        vmin = vmax - 1.0
+    return mcolors.Normalize(vmin=vmin, vmax=vmax)
 
 
 def nearest_index(coords, target):
     return int(np.argmin(np.abs(coords - target)))
 
 
-def plot_slice_xy(ax, X_RT, Y_RT, Bx, By, Bmag, iz, z_cut):
+def plot_slice_xy(ax, X_RT, Y_RT, Bx, By, Bz, Ex, Ey, Ez, Bmag, Emag, iz, z_cut, unit_label, show_earth):
     x = X_RT[iz, 0, :]
     y = Y_RT[iz, :, 0]
     bmag = Bmag[iz, :, :]
     bx = Bx[iz, :, :]
     by = By[iz, :, :]
+    ex = Ex[iz, :, :]
+    ey = Ey[iz, :, :]
 
     mesh = ax.pcolormesh(x, y, bmag, shading="auto", cmap="viridis", norm=choose_norm(bmag))
     ax.streamplot(x, y, bx, by, color="white", density=1.4, linewidth=0.9, arrowsize=1.0)
-    earth = plt.Circle((0.0, 0.0), 1.0, color="gray", alpha=0.65)
-    ax.add_patch(earth)
+    ax.streamplot(x, y, ex, ey, color="dodgerblue", density=1.2, linewidth=0.7, arrowsize=0.8)
+
+    if show_earth:
+        earth = plt.Circle((0.0, 0.0), 1.0, color="gray", alpha=0.65)
+        ax.add_patch(earth)
     ax.set_aspect("equal")
-    ax.set_xlabel(r"$X\ [R_T]$")
-    ax.set_ylabel(r"$Y\ [R_T]$")
-    ax.set_title(f"Corte XY (z={z_cut:.2f} $R_T$)")
+    ax.set_xlabel(rf"$X\ [{unit_label}]$")
+    ax.set_ylabel(rf"$Y\ [{unit_label}]$")
+    ax.set_title(f"Corte XY (z={z_cut:.2f} {unit_label}) — B + E")
     ax.grid(True, linestyle=":", alpha=0.45)
     return mesh
 
 
-def plot_slice_xz(ax, X_RT, Z_RT, Bx, Bz, Bmag, iy, y_cut):
+def plot_slice_xz(ax, X_RT, Z_RT, Bx, By, Bz, Ex, Ey, Ez, Bmag, Emag, iy, y_cut, unit_label, show_earth):
     x = X_RT[0, iy, :]
     z = Z_RT[:, iy, 0]
     bmag = Bmag[:, iy, :]
     bx = Bx[:, iy, :]
     bz = Bz[:, iy, :]
+    ex = Ex[:, iy, :]
+    ez = Ez[:, iy, :]
 
     mesh = ax.pcolormesh(x, z, bmag, shading="auto", cmap="viridis", norm=choose_norm(bmag))
     ax.streamplot(x, z, bx, bz, color="white", density=1.4, linewidth=0.9, arrowsize=1.0)
-    earth = plt.Circle((0.0, 0.0), 1.0, color="gray", alpha=0.65)
-    ax.add_patch(earth)
+    ax.streamplot(x, z, ex, ez, color="dodgerblue", density=1.2, linewidth=0.7, arrowsize=0.8)
+
+    if show_earth:
+        earth = plt.Circle((0.0, 0.0), 1.0, color="gray", alpha=0.65)
+        ax.add_patch(earth)
     ax.set_aspect("equal")
-    ax.set_xlabel(r"$X\ [R_T]$")
-    ax.set_ylabel(r"$Z\ [R_T]$")
-    ax.set_title(f"Corte XZ (y={y_cut:.2f} $R_T$)")
+    ax.set_xlabel(rf"$X\ [{unit_label}]$")
+    ax.set_ylabel(rf"$Z\ [{unit_label}]$")
+    ax.set_title(f"Corte XZ (y={y_cut:.2f} {unit_label}) — B + E")
     ax.grid(True, linestyle=":", alpha=0.45)
     return mesh
 
 
-def plot_slice_yz(ax, Y_RT, Z_RT, By, Bz, Bmag, ix, x_cut):
+def plot_slice_yz(ax, Y_RT, Z_RT, Bx, By, Bz, Ex, Ey, Ez, Bmag, Emag, ix, x_cut, unit_label, show_earth):
     y = Y_RT[0, :, ix]
     z = Z_RT[:, 0, ix]
     bmag = Bmag[:, :, ix]
     by = By[:, :, ix]
     bz = Bz[:, :, ix]
+    ey = Ey[:, :, ix]
+    ez = Ez[:, :, ix]
 
     mesh = ax.pcolormesh(y, z, bmag, shading="auto", cmap="viridis", norm=choose_norm(bmag))
     ax.streamplot(y, z, by, bz, color="white", density=1.4, linewidth=0.9, arrowsize=1.0)
-    earth = plt.Circle((0.0, 0.0), 1.0, color="gray", alpha=0.65)
-    ax.add_patch(earth)
+    ax.streamplot(y, z, ey, ez, color="dodgerblue", density=1.2, linewidth=0.7, arrowsize=0.8)
+
+    if show_earth:
+        earth = plt.Circle((0.0, 0.0), 1.0, color="gray", alpha=0.65)
+        ax.add_patch(earth)
     ax.set_aspect("equal")
-    ax.set_xlabel(r"$Y\ [R_T]$")
-    ax.set_ylabel(r"$Z\ [R_T]$")
-    ax.set_title(f"Corte YZ (x={x_cut:.2f} $R_T$)")
+    ax.set_xlabel(rf"$Y\ [{unit_label}]$")
+    ax.set_ylabel(rf"$Z\ [{unit_label}]$")
+    ax.set_title(f"Corte YZ (x={x_cut:.2f} {unit_label}) — B + E")
     ax.grid(True, linestyle=":", alpha=0.45)
     return mesh
 
 
-def plot_3d_quiver(X_RT, Y_RT, Z_RT, Bx, By, Bz, Bmag, step):
+def plot_3d_quiver(X_RT, Y_RT, Z_RT, Bx, By, Bz, Ex, Ey, Ez, Bmag, Emag, step, show_earth):
     fig = plt.figure(figsize=(10, 8))
     ax = fig.add_subplot(111, projection="3d")
 
@@ -110,62 +183,106 @@ def plot_3d_quiver(X_RT, Y_RT, Z_RT, Bx, By, Bz, Bmag, step):
     Bxs = Bx[::step, ::step, ::step]
     Bys = By[::step, ::step, ::step]
     Bzs = Bz[::step, ::step, ::step]
+    Exs = Ex[::step, ::step, ::step]
+    Eys = Ey[::step, ::step, ::step]
+    Ezs = Ez[::step, ::step, ::step]
     Bms = Bmag[::step, ::step, ::step]
+    Ems = Emag[::step, ::step, ::step]
 
-    # Normalizar vectores para mostrar direccion y usar color para intensidad.
-    norm = np.sqrt(Bxs**2 + Bys**2 + Bzs**2)
-    norm = np.where(norm == 0, 1.0, norm)
-    U = Bxs / norm
-    V = Bys / norm
-    W = Bzs / norm
-
-    c_norm = choose_norm(Bms)
-    colors = plt.cm.plasma(c_norm(Bms.ravel()))
+    # Campo magnetico
+    bnorm = np.sqrt(Bxs**2 + Bys**2 + Bzs**2)
+    bnorm = np.where(bnorm == 0, 1.0, bnorm)
+    U = Bxs / bnorm
+    V = Bys / bnorm
+    W = Bzs / bnorm
+    c_norm_b = choose_norm(Bms)
+    colors_b = plt.cm.plasma(c_norm_b(Bms.ravel()))
     ax.quiver(
         Xs.ravel(), Ys.ravel(), Zs.ravel(),
         U.ravel(), V.ravel(), W.ravel(),
-        length=0.65, normalize=False, colors=colors, linewidth=0.4
+        length=0.65, normalize=False, colors=colors_b, linewidth=0.4, alpha=0.8
     )
 
-    # Esfera de referencia para la Tierra (R=1 en unidades RT).
-    u = np.linspace(0.0, 2.0 * np.pi, 40)
-    v = np.linspace(0.0, np.pi, 20)
-    xe = np.outer(np.cos(u), np.sin(v))
-    ye = np.outer(np.sin(u), np.sin(v))
-    ze = np.outer(np.ones_like(u), np.cos(v))
-    ax.plot_surface(xe, ye, ze, color="gray", alpha=0.30, linewidth=0)
+    # Campo electrico
+    enorm = np.sqrt(Exs**2 + Eys**2 + Ezs**2)
+    enorm = np.where(enorm == 0, 1.0, enorm)
+    Ue = Exs / enorm
+    Ve = Eys / enorm
+    We = Ezs / enorm
+    c_norm_e = choose_norm(Ems)
+    colors_e = plt.cm.coolwarm(c_norm_e(Ems.ravel()))
+    ax.quiver(
+        Xs.ravel(), Ys.ravel(), Zs.ravel(),
+        Ue.ravel(), Ve.ravel(), We.ravel(),
+        length=0.55, normalize=False, colors=colors_e, linewidth=0.3, alpha=0.75
+    )
 
-    ax.set_xlabel(r"$X\ [R_T]$")
-    ax.set_ylabel(r"$Y\ [R_T]$")
-    ax.set_zlabel(r"$Z\ [R_T]$")
-    ax.set_title("Campo magnetico 3D (direccion + intensidad)")
+    if show_earth:
+        u = np.linspace(0.0, 2.0 * np.pi, 40)
+        v = np.linspace(0.0, np.pi, 20)
+        xe = np.outer(np.cos(u), np.sin(v))
+        ye = np.outer(np.sin(u), np.sin(v))
+        ze = np.outer(np.ones_like(u), np.cos(v))
+        ax.plot_surface(xe, ye, ze, color="gray", alpha=0.30, linewidth=0)
+
+    ax.set_xlabel(r"$X$")
+    ax.set_ylabel(r"$Y$")
+    ax.set_zlabel(r"$Z$")
+    ax.set_title("Campos B y E 3D")
     ax.set_box_aspect((1, 1, 1))
 
-    mappable = plt.cm.ScalarMappable(norm=c_norm, cmap="plasma")
-    mappable.set_array([])
-    fig.colorbar(mappable, ax=ax, pad=0.08, shrink=0.7, label=r"$|B|\ [T]$")
+    mappable_b = plt.cm.ScalarMappable(norm=c_norm_b, cmap="plasma")
+    mappable_b.set_array([])
+    fig.colorbar(mappable_b, ax=ax, pad=0.08, shrink=0.7, label=r"$|B|\ [T]$")
+
+    mappable_e = plt.cm.ScalarMappable(norm=c_norm_e, cmap="coolwarm")
+    mappable_e.set_array([])
+    fig.colorbar(mappable_e, ax=ax, pad=0.12, shrink=0.75, label=r"$|E|\ [T]$")
     plt.tight_layout()
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Visualizador de campo magnetico GURIS")
-    parser.add_argument("--file", default="output/gc_txt_fields.dat", help="Archivo de campo")
-    parser.add_argument("--plane", choices=["xy", "xz", "yz", "3d", "all"], default="xz")
+    parser = argparse.ArgumentParser(description="Visualizador de campos magnetico y electrico GURIS")
+    parser.add_argument(
+        "--file",
+        default=None,
+        help="Archivo de campo dentro de fields/ o ruta relativa al proyecto. Si no se indica, usa el primer archivo disponible.",
+    )
+    parser.add_argument("--list", action="store_true", help="Lista los archivos disponibles en la carpeta fields")
+    parser.add_argument("--plane", choices=["xy", "xz", "yz", "3d", "all"], default="xy")
     parser.add_argument("--index", type=int, default=None, help="Indice de corte para la direccion fija")
-    parser.add_argument("--coord", type=float, default=None, help="Coordenada del corte en R_T")
+    parser.add_argument("--coord", type=float, default=None, help="Coordenada del corte en la escala elegida")
+    parser.add_argument("--scale", type=float, default=R_T, help="Escala para mostrar coordenadas. Ej: 6.378e6 para R_T, 1e6 para megametros.")
+    parser.add_argument("--unit-label", default=r"$R_T$", help="Etiqueta de la unidad en los ejes. Ej: '$Mm$' o '$R_T$'.")
+    parser.add_argument("--no-earth", action="store_true", help="No dibuja la esfera terrestre de referencia.")
     parser.add_argument("--step3d", type=int, default=3, help="Submuestreo de la grilla para quiver 3D")
     args = parser.parse_args()
 
-    data_file = Path(__file__).resolve().parent.parent / args.file
-    data = load_fields(data_file)
+    project_root = Path(__file__).resolve().parent.parent
+    fields_dir = project_root / "fields"
+    field_files = find_field_files(fields_dir)
 
-    x_raw = data[:, 0]
-    y_raw = data[:, 1]
-    z_raw = data[:, 2]
-    bx_raw = data[:, 3]
-    by_raw = data[:, 4]
-    bz_raw = data[:, 5]
-    bmag_raw = data[:, 6]
+    if args.list:
+        if not field_files:
+            print(f"No se encontraron archivos en {fields_dir}")
+        else:
+            print("Archivos disponibles en fields:")
+            for path in field_files:
+                print(f" - {path.relative_to(project_root)}")
+        return
+
+    if args.file is None:
+        if not field_files:
+            raise FileNotFoundError(f"No se encontraron archivos en {fields_dir}. Crea uno primero o usa --file.")
+        data_file = field_files[0]
+    else:
+        data_file = resolve_field_path(args.file)
+
+    if not data_file.exists():
+        raise FileNotFoundError(f"Archivo no encontrado: {data_file}")
+
+    data = load_fields(data_file)
+    x_raw, y_raw, z_raw, bx_raw, by_raw, bz_raw, ex_raw, ey_raw, ez_raw, bmag_raw, emag_raw = extract_field_components(data)
 
     x_coords = np.unique(x_raw)
     y_coords = np.unique(y_raw)
@@ -178,52 +295,56 @@ def main():
     Bx = bx_raw.reshape((Nz, Ny, Nx))
     By = by_raw.reshape((Nz, Ny, Nx))
     Bz = bz_raw.reshape((Nz, Ny, Nx))
+    Ex = ex_raw.reshape((Nz, Ny, Nx))
+    Ey = ey_raw.reshape((Nz, Ny, Nx))
+    Ez = ez_raw.reshape((Nz, Ny, Nx))
     Bmag = bmag_raw.reshape((Nz, Ny, Nx))
+    Emag = emag_raw.reshape((Nz, Ny, Nx))
 
-    X_RT = X / R_T
-    Y_RT = Y / R_T
-    Z_RT = Z / R_T
+    X_display = X / args.scale
+    Y_display = Y / args.scale
+    Z_display = Z / args.scale
 
     if args.plane == "xy":
         if args.coord is not None:
-            iz = nearest_index(Z_RT[:, 0, 0], args.coord)
+            iz = nearest_index(Z_display[:, 0, 0], args.coord)
         else:
             iz = Nz // 2 if args.index is None else np.clip(args.index, 0, Nz - 1)
         fig, ax = plt.subplots(figsize=(8, 7))
-        mesh = plot_slice_xy(ax, X_RT, Y_RT, Bx, By, Bmag, iz, Z_RT[iz, 0, 0])
+        mesh = plot_slice_xy(ax, X_display, Y_display, Bx, By, Bz, Ex, Ey, Ez, Bmag, Emag, iz, Z_display[iz, 0, 0], args.unit_label, not args.no_earth)
         fig.colorbar(mesh, ax=ax, label=r"$|B|\ [T]$")
 
     elif args.plane == "xz":
         if args.coord is not None:
-            iy = nearest_index(Y_RT[0, :, 0], args.coord)
+            iy = nearest_index(Y_display[0, :, 0], args.coord)
         else:
             iy = Ny // 2 if args.index is None else np.clip(args.index, 0, Ny - 1)
         fig, ax = plt.subplots(figsize=(8, 7))
-        mesh = plot_slice_xz(ax, X_RT, Z_RT, Bx, Bz, Bmag, iy, Y_RT[0, iy, 0])
+        mesh = plot_slice_xz(ax, X_display, Z_display, Bx, By, Bz, Ex, Ey, Ez, Bmag, Emag, iy, Y_display[0, iy, 0], args.unit_label, not args.no_earth)
         fig.colorbar(mesh, ax=ax, label=r"$|B|\ [T]$")
 
     elif args.plane == "yz":
         if args.coord is not None:
-            ix = nearest_index(X_RT[0, 0, :], args.coord)
+            ix = nearest_index(X_display[0, 0, :], args.coord)
         else:
             ix = Nx // 2 if args.index is None else np.clip(args.index, 0, Nx - 1)
         fig, ax = plt.subplots(figsize=(8, 7))
-        mesh = plot_slice_yz(ax, Y_RT, Z_RT, By, Bz, Bmag, ix, X_RT[0, 0, ix])
+        mesh = plot_slice_yz(ax, Y_display, Z_display, Bx, By, Bz, Ex, Ey, Ez, Bmag, Emag, ix, X_display[0, 0, ix], args.unit_label, not args.no_earth)
         fig.colorbar(mesh, ax=ax, label=r"$|B|\ [T]$")
 
     elif args.plane == "3d":
         step = max(1, args.step3d)
-        plot_3d_quiver(X_RT, Y_RT, Z_RT, Bx, By, Bz, Bmag, step)
+        plot_3d_quiver(X_display, Y_display, Z_display, Bx, By, Bz, Ex, Ey, Ez, Bmag, Emag, step, not args.no_earth)
 
-    else:  # all
+    else:
         fig, axes = plt.subplots(1, 3, figsize=(18, 6))
-        mesh_xy = plot_slice_xy(axes[0], X_RT, Y_RT, Bx, By, Bmag, Nz // 2, Z_RT[Nz // 2, 0, 0])
-        mesh_xz = plot_slice_xz(axes[1], X_RT, Z_RT, Bx, Bz, Bmag, Ny // 2, Y_RT[0, Ny // 2, 0])
-        mesh_yz = plot_slice_yz(axes[2], Y_RT, Z_RT, By, Bz, Bmag, Nx // 2, X_RT[0, 0, Nx // 2])
+        mesh_xy = plot_slice_xy(axes[0], X_display, Y_display, Bx, By, Bz, Ex, Ey, Ez, Bmag, Emag, Nz // 2, Z_display[Nz // 2, 0, 0], args.unit_label, not args.no_earth)
+        mesh_xz = plot_slice_xz(axes[1], X_display, Z_display, Bx, By, Bz, Ex, Ey, Ez, Bmag, Emag, Ny // 2, Y_display[0, Ny // 2, 0], args.unit_label, not args.no_earth)
+        mesh_yz = plot_slice_yz(axes[2], Y_display, Z_display, Bx, By, Bz, Ex, Ey, Ez, Bmag, Emag, Nx // 2, X_display[0, 0, Nx // 2], args.unit_label, not args.no_earth)
         fig.colorbar(mesh_yz, ax=axes, label=r"$|B|\ [T]$", shrink=0.85)
         _ = (mesh_xy, mesh_xz)
         plt.tight_layout()
-        plot_3d_quiver(X_RT, Y_RT, Z_RT, Bx, By, Bz, Bmag, max(1, args.step3d))
+        plot_3d_quiver(X_display, Y_display, Z_display, Bx, By, Bz, Ex, Ey, Ez, Bmag, Emag, max(1, args.step3d), not args.no_earth)
 
     plt.show()
 

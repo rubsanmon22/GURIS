@@ -46,8 +46,8 @@ $(EXE): $(OBJECTS)
 ufields:
 	python3 scripts/make_uniform_txt.py
 
-fields:
-	python3 scripts/plot_fields.py
+field:
+	python3 scripts/plot_field.py
 
 run: all fields
 	./$(EXE)
@@ -60,3 +60,9 @@ clean:
 
 distclean:
 	rm -rf output
+
+plotdipole:
+	python3 scripts/plot_field.py --file fields/dipole.txt --plane 3d --step3d 7
+
+plotdipole2d:
+	python3 scripts/plot_field.py --file fields/dipole.txt --plane xz

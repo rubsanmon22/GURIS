@@ -22,11 +22,11 @@
   ! Campo uniforme de prueba.
   ! B = (0,0,1), E = (0.1,0,0)
   ! Entonces v_E = E x B / B^2 = (0,-0.1,0).
-  bx0 = 1.0d0
-  by0 = 1.0d0
+  bx0 = 0.0d0
+  by0 = 0.0d0
   bz0 = 1.0d0
 
-  ex0 = 0.0d0
+  ex0 = 1.0d0
   ey0 = 0.0d0
   ez0 = 0.0d0
 
