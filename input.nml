@@ -7,6 +7,7 @@
   file_type    = "txt"
   field_file   = "fields/dipole.txt" ! Lee dipolo en carpeta /fields/
   ! field_file   = "fields/uniform.txt" ! Lee campo uniforme en carpeta /fields/ basado en el input.nml
+  ! field_file   = "fields/loop.txt" ! Lee campo de loop a t=0 de Sierya et al. 2014
 
   ! Grilla cartesiana uniforme.
   nx = 64
