@@ -51,6 +51,10 @@ program gc_particles
          call build_dipole_fields(cfg, grid)
          write(*,*) ' Se escribe los campos en el archivo:', trim(cfg%output_dir)//'/'//trim(cfg%output_prefix)//'_dipolar_field.txt'
          call write_fields(cfg, grid)
+      case ('loop')
+         call build_loop(cfg, grid)
+         write(*,*) ' Se escribe los campos en el archivo:', trim(cfg%output_dir)//'/'//trim(cfg%output_prefix)//'_loop_field.txt'
+         call write_fields(cfg, grid)
       case ('file')
          call read_fields_from_file(cfg, grid)
       case default

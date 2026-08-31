@@ -2,7 +2,8 @@
   ! field_source = "analytic" usa un campo uniforme interno.
   ! field_source = "file" lee un TXT con columnas: x y z Bx By Bz Ex Ey Ez.
   ! field_source = "dipole" usa el campo dipolar
-  field_source = "dipole"
+  ! field_source = "loop" usa el modelo analítico de loop de Sieyra 2014
+  field_source = "loop"
   file_type    = "txt"
   field_file   = "fields/dipole.txt" ! Lee dipolo en carpeta /fields/
   ! field_file   = "fields/uniform.txt" ! Lee campo uniforme en carpeta /fields/ basado en el input.nml
@@ -12,12 +13,12 @@
   ny = 64
   nz = 64
 
-  xmin = -3.189d7
-  xmax =  3.189d7
-  ymin = -3.189d7
-  ymax =  3.189d7
-  zmin = -3.189d7
-  zmax =  3.189d7
+  xmin = -10.0d6
+  xmax = 10.0d6
+  ymin = -10.0d6
+  ymax = 10.0d6
+  zmin = -10.0d6
+  zmax = 10.0d7
 
   ! Campo uniforme de prueba.
   ! B = (0,0,1), E = (0.1,0,0)
@@ -26,7 +27,7 @@
   by0 = 0.0d0
   bz0 = 1.0d0
 
-  ex0 = 1.0d0
+  ex0 = 0.0d0
   ey0 = 0.0d0
   ez0 = 0.0d0
 
@@ -34,9 +35,12 @@
   dipole_B0 = 3.07d-5 ! Campo terrestre
   dipole_rT = 6.378d6 ! Radio de la tierra
 
+  ! Parámetro de loop
+  B0_loop = 4.0d-3
+  L0 = 10.0d6
 
   ! Particulas.
-  npart       = 1
+  npart       = 10
   nsteps      = 200000
   dt          = 1.0d-3
   temperature = 1700.0d0

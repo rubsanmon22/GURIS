@@ -24,6 +24,10 @@ module mod_config
 
      real(dp) :: dipole_B0 = 1.0_dp
      real(dp) :: dipole_rT = 0.2_dp
+     real(dp) :: B0_loop = 4.0d-3 ! Campo Magnético característico del loop [T]
+     real(dp) :: rho = 0.5_dp ! Radio del loop [m]
+     real(dp) :: phi = 0.0_dp ! Ángulo del loop [rad]
+     real(dp) :: L0 = 1.0_dp ! Longitud característica [m]
 
      integer :: npart = 10000, nsteps = 200
      real(dp) :: dt = 1.0e-3_dp ! paso de tiempo en segundos
@@ -51,7 +55,6 @@ module mod_config
      integer, dimension(100) :: trajectory_ids = 0
 
      
-     
   end type config_t
 
 contains
@@ -67,6 +70,7 @@ contains
     integer   :: npart, nsteps
     real(dp)  :: dt, temperature, q_particle, m_particle, kb
     real (dp) :: dipole_B0, dipole_rT
+    real(dp)  :: B0_loop, rho, phi, L0
     logical   :: use_exb_drift, use_gradb_drift, use_curvature_drift, use_mirror_force
     real(dp)  :: exb_factor
     character(len=256)      :: boundary_condition, output_dir, output_prefix
@@ -84,7 +88,7 @@ contains
          use_exb_drift, use_gradb_drift, use_curvature_drift, use_mirror_force, &
          exb_factor, boundary_condition, output_dir, output_prefix, &
          nbins_energy, random_seed, &
-         dipole_B0, dipole_rT, &
+         dipole_B0, dipole_rT, B0_loop, rho, phi, L0, &
          write_trajectories, trajectory_npart, trajectory_stride, &
          trajectory_nids, trajectory_ids
 
@@ -119,6 +123,10 @@ contains
     trajectory_ids = cfg%trajectory_ids
     dipole_B0 = cfg%dipole_B0
     dipole_rT = cfg%dipole_rT
+    B0_loop = cfg%B0_loop
+    rho = cfg%rho
+    phi = cfg%phi
+    L0 = cfg%L0
 
     inquire(file=trim(filename), exist=exists)
     if (.not. exists) then
@@ -166,7 +174,11 @@ contains
     cfg%trajectory_ids = trajectory_ids
     cfg%dipole_B0 = dipole_B0
     cfg%dipole_rT = dipole_rT
-    
+    cfg%B0_loop = B0_loop
+    cfg%rho = rho
+    cfg%phi = phi
+    cfg%L0 = L0
+
   end subroutine read_config
 
   subroutine print_config(cfg)
@@ -185,5 +197,6 @@ contains
     write(*,*) " trajectory_nids = ", cfg%trajectory_nids
     write(*,*) " dipole_B0 = ", cfg%dipole_B0
     write(*,*) " dipole_rT = ", cfg%dipole_rT
+    write(*,*) " B0_loop = ", cfg%B0_loop
   end subroutine print_config
 end module mod_config
