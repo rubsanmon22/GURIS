@@ -66,3 +66,6 @@ plotdipole:
 
 plotdipole2d:
 	python3 scripts/plot_field.py --file fields/dipole.txt --plane xz
+
+cleanclean:
+	rm -rf $(BUILD_DIR) $(EXE) output

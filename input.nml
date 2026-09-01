@@ -42,9 +42,9 @@
 
   ! Particulas.
   npart       = 10
-  nsteps      = 200000
+  nsteps      = 200
   dt          = 1.0d-3
-  temperature = 1700.0d0
+  temperature = 0.0d0
   q_particle  = 1.602d-19
   m_particle  = 1.673d-27
   kb          = 1.381d-23
