@@ -64,10 +64,11 @@ contains
     ! Valor de L0 para la distribución esférica desplazada
     xmax = cfg%xmax
     L0   = cfg%L0
-  ! MAIN LOOP DE PARTÍCULAS
     
-    do ip=1,part%np
+    ! MAIN LOOP DE PARTÍCULAS
     
+    do ip=1, part%np
+    !print*, "Entramos al loop"
       if (cfg%npart == 1) then
         ! ====================================================================
         ! CASO A: INYECCIÓN DETERMINISTA (TESIS VALE SIEYRA)
@@ -113,39 +114,18 @@ contains
         ! ====================================================================
         
         ! --- Bloque 1: POSICIONES ---
-        
-        ! [Opción 1: Distribución esférica centrada en el dominio]
-        ! do
-        !   px = -R_max + 2.0_dp *R_max* uniform_random()
-        !   py = -R_max + 2.0_dp *R_max* uniform_random()
-        !   pz = -R_max + 2.0_dp *R_max* uniform_random()
-        !   if (px**2 + py**2 + pz**2 <= R_max**2) exit
-        ! end do
-        ! part%x(ip) = px + cx
-        ! part%y(ip) = py + cy
-        ! part%z(ip) = pz + cz
-
-        ! [Opción 2: Distribución esférica (anular)]
-         do
-           px = -R_max + 2.0_dp *R_max* uniform_random()
-           py = -R_max + 2.0_dp *R_max* uniform_random()
-           pz = 3.0_dp*xmax! Distribución esférica desplazada en z
-           if (px**2 + py**2 + pz**2 <= R_max**2) exit
-         end do
-         !part%x(ip) = px + cx
-         !part%y(ip) = py + cy
-         !part%z(ip) = pz + cz
 
         ! [Opción 3: Partículas puestas aleatoriamente en toda la caja (Activa por defecto)]
-        !rx = uniform_random(); ry = uniform_random(); rz = uniform_random()
-        !part%x(ip) = cfg%xmin + rx * (cfg%xmax - cfg%xmin)
-        !part%y(ip) = cfg%ymin + ry * (cfg%ymax - cfg%ymin)
+        rx = uniform_random(); ry = uniform_random(); rz = uniform_random()
+        part%x(ip) = cfg%xmin + rx * (cfg%xmax - cfg%xmin)
+        part%y(ip) = cfg%ymin + ry * (cfg%ymax - cfg%ymin)
+        part%z(ip) = cfg%zmax/3.0_dp
         !part%z(ip) = cfg%zmin + rz * (cfg%zmax - cfg%zmin)
 
         ! Control de bordes para evitar fugas en el paso cero
-        !if (part%x(ip) >= grid%xmax) part%x(ip) = grid%xmax - eps * (grid%xmax - grid%xmin)
-        !if (part%y(ip) >= grid%ymax) part%y(ip) = grid%ymax - eps * (grid%ymax - grid%ymin)
-        !if (part%z(ip) >= grid%zmax) part%z(ip) = grid%zmax - eps * (grid%zmax - grid%zmin)
+        if (part%x(ip) >= grid%xmax) part%x(ip) = grid%xmax - eps * (grid%xmax - grid%xmin)
+        if (part%y(ip) >= grid%ymax) part%y(ip) = grid%ymax - eps * (grid%ymax - grid%ymin)
+        if (part%z(ip) >= grid%zmax) part%z(ip) = grid%zmax - eps * (grid%zmax - grid%zmin)
 
         ! --- Bloque 2: Velocidades Térmicas ---
         

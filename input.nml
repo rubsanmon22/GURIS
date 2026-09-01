@@ -41,7 +41,7 @@
   L0 = 10.0d6
 
   ! Particulas.
-  npart       = 10
+  npart       = 10000
   nsteps      = 200
   dt          = 1.0d-3
   temperature = 0.0d0
