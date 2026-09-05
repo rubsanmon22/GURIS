@@ -38,12 +38,10 @@ contains
     type(particles_t), intent(inout)  :: part
     integer                           :: ip
     real(dp)                          :: sigma_v, rx, ry, rz, vperp1, vperp2, vperp2_tot, eps
-    real(dp)                          :: R_max = 0.1_dp ! radio máximo de la distribución esférica
-    real(dp)                          :: px, py, pz ! componentes de la posición de la partícula
-    real(dp)                          :: cx, cy, cz ! centro de la distribución esférica
+    real(dp)                          :: cylinder_radius, cylinder_zmin, cylinder_zmax
+    real(dp)                          :: cylinder_cx, cylinder_cy, theta, radial_distance
     type(field_sample_t)              :: fs
     logical                           :: inside
-    real(dp)                          :: L0, xmax
 
     ! Conversión angular
     real (dp) :: pi = 4.0_dp*atan(1.0_dp)
@@ -55,15 +53,24 @@ contains
     sigma_v = sqrt(cfg%kb*cfg%temperature/cfg%m_particle)
     eps = 1.0e-12_dp
 
-    ! Centro de la distribución esférica
-    cx = 0.5_dp*(cfg%xmin + cfg%xmax)
-    cy = 0.5_dp*(cfg%ymin + cfg%ymax)
-    cz = 0.5_dp*(cfg%zmin + cfg%zmax)
-
-
-    ! Valor de L0 para la distribución esférica desplazada
-    xmax = cfg%xmax
-    L0   = cfg%L0
+     ! Cilindro de inyección: eje z y densidad uniforme en su sección circular.
+     cylinder_cx = 0.5_dp*(cfg%xmin + cfg%xmax)
+     cylinder_cy = 0.5_dp*(cfg%ymin + cfg%ymax)
+     cylinder_radius = cfg%particle_cylinder_radius
+     cylinder_zmin = cfg%particle_cylinder_zmin
+     cylinder_zmax = cfg%particle_cylinder_zmax
+     if (cylinder_zmax <= cylinder_zmin) then
+       cylinder_zmin = cfg%zmin
+       cylinder_zmax = cfg%zmax
+     end if
+     if (cylinder_radius <= 0.0_dp .or. cylinder_radius > &
+        0.5_dp*min(cfg%xmax-cfg%xmin, cfg%ymax-cfg%ymin)) then
+       stop "ERROR: invalid particle cylinder radius"
+     end if
+     if (cylinder_zmin < cfg%zmin .or. cylinder_zmax > cfg%zmax .or. &
+        cylinder_zmax <= cylinder_zmin) then
+       stop "ERROR: invalid particle cylinder z limits"
+     end if
     
     ! MAIN LOOP DE PARTÍCULAS
     
@@ -115,12 +122,26 @@ contains
         
         ! --- Bloque 1: POSICIONES ---
 
-        ! [Opción 3: Partículas puestas aleatoriamente en toda la caja (Activa por defecto)]
-        rx = uniform_random(); ry = uniform_random(); rz = uniform_random()
-        part%x(ip) = cfg%xmin + rx * (cfg%xmax - cfg%xmin)
-        part%y(ip) = cfg%ymin + ry * (cfg%ymax - cfg%ymin)
-        part%z(ip) = cfg%zmax/3.0_dp
-        !part%z(ip) = cfg%zmin + rz * (cfg%zmax - cfg%zmin)
+          select case (cfg%particle_position_mode)
+          case (1)
+            ! Posicion original: uniforme en todo el dominio cartesiano.
+            rx = uniform_random(); ry = uniform_random(); rz = uniform_random()
+            part%x(ip) = cfg%xmin + rx * (cfg%xmax - cfg%xmin)
+            part%y(ip) = cfg%ymin + ry * (cfg%ymax - cfg%ymin)
+            part%z(ip) = cfg%zmin + rz * (cfg%zmax - cfg%zmin)
+          case (2)
+            ! Cilindro uniforme en volumen: r=sqrt(U) evita concentrar puntos en el eje.
+            rx = uniform_random()
+            ry = uniform_random()
+            radial_distance = cylinder_radius * sqrt(rx)
+            theta = 2.0_dp * 4.0_dp * atan(1.0_dp) * ry
+            part%x(ip) = cylinder_cx + radial_distance * cos(theta)
+            part%y(ip) = cylinder_cy + radial_distance * sin(theta)
+            part%z(ip) = cylinder_zmin + uniform_random() * &
+                    (cylinder_zmax - cylinder_zmin)
+          case default
+            stop "ERROR: particle_position_mode must be 1 or 2"
+          end select
 
         ! Control de bordes para evitar fugas en el paso cero
         if (part%x(ip) >= grid%xmax) part%x(ip) = grid%xmax - eps * (grid%xmax - grid%xmin)

@@ -32,6 +32,10 @@ module mod_config
      integer :: npart = 10000, nsteps = 200
      real(dp) :: dt = 1.0e-3_dp ! paso de tiempo en segundos
      real(dp) :: temperature = 1.0_dp
+    integer  :: particle_position_mode = 2
+    real(dp) :: particle_cylinder_radius = 0.5_dp
+    real(dp) :: particle_cylinder_zmin = 0.0_dp
+    real(dp) :: particle_cylinder_zmax = -1.0_dp
      real(dp) :: q_particle = -1.602e-19_dp ! carga de e en SI
      real(dp) :: m_particle = 9.109e-31_dp ! masa de e en SI
      real(dp) :: kb = 1.381e-23_dp ! constante de Boltzmann en SI
@@ -69,6 +73,9 @@ contains
     real(dp)  :: bx0, by0, bz0, ex0, ey0, ez0
     integer   :: npart, nsteps
     real(dp)  :: dt, temperature, q_particle, m_particle, kb
+    integer   :: particle_position_mode
+    real(dp)  :: particle_cylinder_radius, particle_cylinder_zmin
+    real(dp)  :: particle_cylinder_zmax
     real (dp) :: dipole_B0, dipole_rT
     real(dp)  :: B0_loop, rho, phi, L0
     logical   :: use_exb_drift, use_gradb_drift, use_curvature_drift, use_mirror_force
@@ -84,7 +91,10 @@ contains
     namelist /run_config/ field_source, file_type, field_file, &
          nx, ny, nz, xmin, xmax, ymin, ymax, zmin, zmax, &
          bx0, by0, bz0, ex0, ey0, ez0, &
-         npart, nsteps, dt, temperature, q_particle, m_particle, kb, &
+         npart, nsteps, dt, temperature, particle_position_mode, &
+         particle_cylinder_radius, &
+         particle_cylinder_zmin, particle_cylinder_zmax, &
+         q_particle, m_particle, kb, &
          use_exb_drift, use_gradb_drift, use_curvature_drift, use_mirror_force, &
          exb_factor, boundary_condition, output_dir, output_prefix, &
          nbins_energy, random_seed, &
@@ -103,6 +113,10 @@ contains
     ex0 = cfg%ex0; ey0 = cfg%ey0; ez0 = cfg%ez0
     npart = cfg%npart; nsteps = cfg%nsteps; dt = cfg%dt
     temperature = cfg%temperature
+    particle_position_mode = cfg%particle_position_mode
+    particle_cylinder_radius = cfg%particle_cylinder_radius
+    particle_cylinder_zmin = cfg%particle_cylinder_zmin
+    particle_cylinder_zmax = cfg%particle_cylinder_zmax
     q_particle = cfg%q_particle
     m_particle = cfg%m_particle
     kb = cfg%kb
@@ -154,6 +168,10 @@ contains
     cfg%ex0 = ex0; cfg%ey0 = ey0; cfg%ez0 = ez0
     cfg%npart = npart; cfg%nsteps = nsteps; cfg%dt = dt
     cfg%temperature = temperature
+    cfg%particle_position_mode = particle_position_mode
+    cfg%particle_cylinder_radius = particle_cylinder_radius
+    cfg%particle_cylinder_zmin = particle_cylinder_zmin
+    cfg%particle_cylinder_zmax = particle_cylinder_zmax
     cfg%q_particle = q_particle
     cfg%m_particle = m_particle
     cfg%kb = kb
@@ -190,6 +208,9 @@ contains
     write(*,*) " grid         = ", cfg%nx, cfg%ny, cfg%nz
     write(*,*) " npart        = ", cfg%npart
     write(*,*) " nsteps, dt   = ", cfg%nsteps, cfg%dt
+    write(*,*) " cylinder R,z = ", cfg%particle_cylinder_radius, &
+           cfg%particle_cylinder_zmin, cfg%particle_cylinder_zmax
+    write(*,*) " position mode = ", cfg%particle_position_mode
     write(*,*) " boundary     = ", trim(cfg%boundary_condition)
     write(*,*) " write_trajectories = ", cfg%write_trajectories
     write(*,*) " trajectory_npart = ", cfg%trajectory_npart

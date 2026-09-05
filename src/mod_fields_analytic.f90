@@ -111,8 +111,11 @@ contains
 
     B0_loop = cfg%B0_loop
     L0 = cfg%L0
-    z_slice = cfg%xmax/ 3.0_dp
-    tol = 1.0e-1_dp
+    xmax = cfg%xmax
+
+    z_slice = 0.0_dp
+    
+    tol = 1.25d6
 
     do k = 1, grid%nz
       do j = 1, grid%ny

@@ -10,16 +10,26 @@
   ! field_file   = "fields/loop.txt" ! Lee campo de loop a t=0 de Sierya et al. 2014
 
   ! Grilla cartesiana uniforme.
-  nx = 64
-  ny = 64
-  nz = 64
+  nx = 101
+  ny = 101
+  nz = 101
 
-  xmin = -10.0d6
-  xmax = 10.0d6
-  ymin = -10.0d6
-  ymax = 10.0d6
-  zmin = -10.0d6
-  zmax = 10.0d7
+!  Coronal Loop
+  xmin = -1.0d6
+  xmax = 1.0d6
+  ymin = -1.0d6
+  ymax = 1.0d6
+  zmin = -1.0d7
+  zmax = 1.0d7
+
+!   Tierra
+!  xmin = -3.189d7
+!  xmax = 3.189d7
+!  ymin = -3.189d7
+!  ymax = 3.189d7
+!  zmin = -1.2756d7
+!  zmax = 1.2756d7
+ 
 
   ! Campo uniforme de prueba.
   ! B = (0,0,1), E = (0.1,0,0)
@@ -41,10 +51,20 @@
   L0 = 10.0d6
 
   ! Particulas.
-  npart       = 10000
-  nsteps      = 200
+  npart       = 1
+  nsteps      = 200000
   dt          = 1.0d-3
-  temperature = 0.0d0
+  temperature = 1773.0d0 !1.0d6
+
+  ! 1 = todo el dominio; 2 = cilindro.
+  particle_position_mode   = 2
+
+  ! Distribucion termica dentro de un cilindro con eje z.
+  particle_cylinder_radius = 0.7d6
+  particle_cylinder_zmin   = -0.5d5
+  particle_cylinder_zmax   = 0.5d5
+
+  ! Info general de las partículas
   q_particle  = 1.602d-19
   m_particle  = 1.673d-27
   kb          = 1.381d-23
@@ -74,7 +94,7 @@
   exb_factor = 1.0d0
 
   ! boundary_condition = "periodic" o "remove"
-  boundary_condition = "periodic"
+  boundary_condition = "remove"
 
   output_dir    = "output"
   output_prefix = "gc_txt"
