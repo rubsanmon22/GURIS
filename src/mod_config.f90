@@ -28,6 +28,12 @@ module mod_config
      real(dp) :: rho = 0.5_dp ! Radio del loop [m]
      real(dp) :: phi = 0.0_dp ! Ángulo del loop [rad]
      real(dp) :: L0 = 1.0_dp ! Longitud característica [m]
+    real(dp) :: loop_azimuthal_zmin_1 = -9.5_dp ! limites en unidades de L0
+    real(dp) :: loop_azimuthal_zmax_1 = -8.5_dp
+    real(dp) :: loop_azimuthal_zmin_2 = 8.5_dp
+    real(dp) :: loop_azimuthal_zmax_2 = 9.5_dp
+    real(dp) :: loop_azimuthal_factor_1 = 1.0_dp
+    real(dp) :: loop_azimuthal_factor_2 = -1.0_dp
 
      integer :: npart = 10000, nsteps = 200
      real(dp) :: dt = 1.0e-3_dp ! paso de tiempo en segundos
@@ -78,6 +84,9 @@ contains
     real(dp)  :: particle_cylinder_zmax
     real (dp) :: dipole_B0, dipole_rT
     real(dp)  :: B0_loop, rho, phi, L0
+    real(dp)  :: loop_azimuthal_zmin_1, loop_azimuthal_zmax_1
+    real(dp)  :: loop_azimuthal_zmin_2, loop_azimuthal_zmax_2
+    real(dp)  :: loop_azimuthal_factor_1, loop_azimuthal_factor_2
     logical   :: use_exb_drift, use_gradb_drift, use_curvature_drift, use_mirror_force
     real(dp)  :: exb_factor
     character(len=256)      :: boundary_condition, output_dir, output_prefix
@@ -99,6 +108,9 @@ contains
          exb_factor, boundary_condition, output_dir, output_prefix, &
          nbins_energy, random_seed, &
          dipole_B0, dipole_rT, B0_loop, rho, phi, L0, &
+         loop_azimuthal_zmin_1, loop_azimuthal_zmax_1, &
+         loop_azimuthal_zmin_2, loop_azimuthal_zmax_2, &
+         loop_azimuthal_factor_1, loop_azimuthal_factor_2, &
          write_trajectories, trajectory_npart, trajectory_stride, &
          trajectory_nids, trajectory_ids
 
@@ -141,6 +153,12 @@ contains
     rho = cfg%rho
     phi = cfg%phi
     L0 = cfg%L0
+    loop_azimuthal_zmin_1 = cfg%loop_azimuthal_zmin_1
+    loop_azimuthal_zmax_1 = cfg%loop_azimuthal_zmax_1
+    loop_azimuthal_zmin_2 = cfg%loop_azimuthal_zmin_2
+    loop_azimuthal_zmax_2 = cfg%loop_azimuthal_zmax_2
+    loop_azimuthal_factor_1 = cfg%loop_azimuthal_factor_1
+    loop_azimuthal_factor_2 = cfg%loop_azimuthal_factor_2
 
     inquire(file=trim(filename), exist=exists)
     if (.not. exists) then
@@ -196,6 +214,12 @@ contains
     cfg%rho = rho
     cfg%phi = phi
     cfg%L0 = L0
+    cfg%loop_azimuthal_zmin_1 = loop_azimuthal_zmin_1
+    cfg%loop_azimuthal_zmax_1 = loop_azimuthal_zmax_1
+    cfg%loop_azimuthal_zmin_2 = loop_azimuthal_zmin_2
+    cfg%loop_azimuthal_zmax_2 = loop_azimuthal_zmax_2
+    cfg%loop_azimuthal_factor_1 = loop_azimuthal_factor_1
+    cfg%loop_azimuthal_factor_2 = loop_azimuthal_factor_2
 
   end subroutine read_config
 

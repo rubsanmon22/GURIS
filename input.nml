@@ -48,13 +48,23 @@
 
   ! Parámetro de loop
   B0_loop = 4.0d-3
-  L0 = 10.0d6
+  L0 = 1.0d6
+
+
+  ! Regiones azimutales en unidades de L0: [zmin,zmax].
+  ! Los factores +1 y -1 producen campos antiparalelos.
+  loop_azimuthal_zmin_1 = -2.5d0
+  loop_azimuthal_zmax_1 = -1.5d0
+  loop_azimuthal_zmin_2 =  1.5d0
+  loop_azimuthal_zmax_2 =  2.5d0
+  loop_azimuthal_factor_1 =  1.0d0
+  loop_azimuthal_factor_2 = -1.0d0
 
   ! Particulas.
-  npart       = 10000
-  nsteps      = 200000
+  npart       = 100
+  nsteps      = 20000
   dt          = 1.0d-3
-  temperature = 1773.0d0 !1.0d6
+  temperature = 1.0d6 !1773.0d0 
 
   ! 1 = todo el dominio; 2 = cilindro.
   particle_position_mode   = 2

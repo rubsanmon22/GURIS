@@ -101,8 +101,8 @@ contains
     integer   :: i, j, k
     real(dp)  :: xx, yy, zz, rho
     real(dp)  :: B0_loop, L0
-    real(dp)  :: xmax
-    real(dp) :: z_slice, tol
+    real(dp)  :: zmin_1, zmax_1, zmin_2, zmax_2
+    real(dp) :: azimuthal_factor
 
     
     ! Memoria y definición coordenadas uniformes de la grilla
@@ -111,11 +111,10 @@ contains
 
     B0_loop = cfg%B0_loop
     L0 = cfg%L0
-    xmax = cfg%xmax
-
-    z_slice = 0.0_dp
-    
-    tol = 1.25d6
+    zmin_1 = cfg%loop_azimuthal_zmin_1 * L0
+    zmax_1 = cfg%loop_azimuthal_zmax_1 * L0
+    zmin_2 = cfg%loop_azimuthal_zmin_2 * L0
+    zmax_2 = cfg%loop_azimuthal_zmax_2 * L0
 
     do k = 1, grid%nz
       do j = 1, grid%ny
@@ -133,11 +132,19 @@ contains
             grid%bz(i,j,k) = 0.75_dp * B0_loop
           end if
 
-          ! Campo azimutal solo en la capa z = L0/3
-          if (abs(zz - z_slice) < tol) then
+          ! Campo azimutal en dos intervalos configurables de z/L0.
+          if (zz >= zmin_1 .and. zz <= zmax_1) then
+            azimuthal_factor = cfg%loop_azimuthal_factor_1
+          else if (zz >= zmin_2 .and. zz <= zmax_2) then
+            azimuthal_factor = cfg%loop_azimuthal_factor_2
+          else
+            azimuthal_factor = 0.0_dp
+          end if
+
+          if (azimuthal_factor /= 0.0_dp) then
             if (rho > 0.0_dp) then
-              grid%bx(i,j,k) = -B0_loop * (yy / rho)
-              grid%by(i,j,k) =  B0_loop * (xx / rho)
+              grid%bx(i,j,k) = -azimuthal_factor * B0_loop * (yy / rho)
+              grid%by(i,j,k) =  azimuthal_factor * B0_loop * (xx / rho)
             else
               grid%bx(i,j,k) = 0.0_dp
               grid%by(i,j,k) = 0.0_dp
