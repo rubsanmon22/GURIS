@@ -62,7 +62,7 @@
 
   ! Particulas.
   npart       = 100
-  nsteps      = 20000
+  nsteps      = 40000
   dt          = 1.0d-3
   temperature = 1.0d6 !1773.0d0 
 
@@ -91,7 +91,7 @@
   trajectory_stride = 1
 
   ! modo 1: seguir primeras N partículas
-  trajectory_npart = 1
+  trajectory_npart = 10
   trajectory_nids = 0
 
   ! modo 2: seguir ids explícitos
