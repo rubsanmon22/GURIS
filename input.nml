@@ -50,7 +50,7 @@
   B0_loop = 4.0d-3
   L0 = 1.0d6
   E0_loop = 7.8d3
-  electric_loop = .true.
+  electric_loop = .false.
 
 
   ! Regiones azimutales en unidades de L0: [zmin,zmax].
@@ -63,7 +63,7 @@
   loop_azimuthal_factor_2 = -1.0d0
 
   ! Particulas.
-  npart       = 1000
+  npart       = 1
   nsteps      = 40000
   dt          = 1.0d-3
   temperature = 1.0d6 !1773.0d0 
@@ -93,7 +93,7 @@
   trajectory_stride = 1
 
   ! modo 1: seguir primeras N partículas
-  trajectory_npart = 10
+  trajectory_npart = 1
   trajectory_nids = 0
 
   ! modo 2: seguir ids explícitos

@@ -111,7 +111,7 @@ def plot_slice_xy(ax, X_RT, Y_RT, Bx, By, Bz, Ex, Ey, Ez, Bmag, Emag, iz, z_cut,
     ey = Ey[iz, :, :]
 
     mesh = ax.pcolormesh(x, y, bmag, shading="auto", cmap="viridis", norm=choose_norm(bmag))
-    ax.streamplot(x, y, bx, by, color="white", density=1.4, linewidth=0.9, arrowsize=1.0)
+    ax.streamplot(x, y, bx, by, color="white", density=0.5, linewidth=0.5, arrowsize=1.0)
     ax.streamplot(x, y, ex, ey, color="dodgerblue", density=1.2, linewidth=0.7, arrowsize=0.8)
 
     if show_earth:
@@ -135,7 +135,7 @@ def plot_slice_xz(ax, X_RT, Z_RT, Bx, By, Bz, Ex, Ey, Ez, Bmag, Emag, iy, y_cut,
     ez = Ez[:, iy, :]
 
     mesh = ax.pcolormesh(x, z, bmag, shading="auto", cmap="viridis", norm=choose_norm(bmag))
-    ax.streamplot(x, z, bx, bz, color="white", density=1.4, linewidth=0.9, arrowsize=1.0)
+    ax.streamplot(x, z, bx, bz, color="white", density=0.5, linewidth=0.5, arrowsize=1.0)
     ax.streamplot(x, z, ex, ez, color="dodgerblue", density=1.2, linewidth=0.7, arrowsize=0.8)
 
     if show_earth:
@@ -159,7 +159,7 @@ def plot_slice_yz(ax, Y_RT, Z_RT, Bx, By, Bz, Ex, Ey, Ez, Bmag, Emag, ix, x_cut,
     ez = Ez[:, :, ix]
 
     mesh = ax.pcolormesh(y, z, bmag, shading="auto", cmap="viridis", norm=choose_norm(bmag))
-    ax.streamplot(y, z, by, bz, color="white", density=1.4, linewidth=0.9, arrowsize=1.0)
+    ax.streamplot(y, z, by, bz, color="white", density=0.5, linewidth=0.5, arrowsize=1.0)
     ax.streamplot(y, z, ey, ez, color="dodgerblue", density=1.2, linewidth=0.7, arrowsize=0.8)
 
     if show_earth:

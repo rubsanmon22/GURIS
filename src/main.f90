@@ -85,9 +85,11 @@ program gc_particles
   if (cfg%write_trajectories) then
       call open_trajectory_file(cfg, traj_unit)
       call open_energy_evolution_file(cfg, energy_unit)
+      call open_momentum_evolution_file(cfg, energy_unit)
       time = 0.0_dp
       call write_trajectory(cfg, traj_unit, 0, 0.0_dp, part)
       call write_energy_evolution(cfg, grid, energy_unit, 0, 0.0_dp, part)
+      call write_momentum_evolution(cfg, grid, energy_unit, 0, 0.0_dp, part)
   else
       traj_unit = -1 ! No escribo nada
       energy_unit = -1

@@ -147,14 +147,15 @@ contains
           end if
 
           if (azimuthal_factor /= 0.0_dp) then
-            if (rho > 0.0_dp) then
-              grid%bx(i,j,k) = -azimuthal_factor * B0_loop * (yy / rho)
-              grid%by(i,j,k) =  azimuthal_factor * B0_loop * (xx / rho)
+            if (rho < 0.75_dp*L0) then
+              grid%bx(i,j,k) = -azimuthal_factor * B0_loop * (yy/L0)
+              grid%by(i,j,k) =  azimuthal_factor * B0_loop * (xx/L0)
               grid%ex(i,j,k) = cfg%ex0
-              grid%ey(i,j,k) = cfg%ey0              
+              grid%ey(i,j,k) = cfg%ey0      
+              print*, grid%bx(i,j,k), grid%by(i,j,k)        
               if (electric_loop .eqv. .true.) then
-              grid%ex(i,j,k) = -azimuthal_factor * E0_loop * (yy / rho)
-              grid%ey(i,j,k) = -azimuthal_factor * E0_loop * (xx / rho)
+              grid%ex(i,j,k) = -azimuthal_factor * E0_loop * (yy/L0)
+              grid%ey(i,j,k) =  azimuthal_factor * E0_loop * (xx/L0)
               grid%ez(i,j,k) = 0.0_dp
               else
               grid%ex(i,j,k) = cfg%ex0

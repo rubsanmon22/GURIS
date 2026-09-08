@@ -105,6 +105,7 @@ contains
   end subroutine write_energy_histogram
 
   subroutine open_trajectory_file(cfg,unit)
+
       type(config_t), intent(in) :: cfg
       integer, intent(out) :: unit
       character(1024) :: filename
@@ -194,6 +195,55 @@ contains
       end if
 
    end subroutine write_energy_evolution
+
+   subroutine open_momentum_evolution_file(cfg,unit)
+      type(config_t), intent(in) :: cfg
+      integer, intent(out) :: unit
+      character(1024) :: filename
+
+      call ensure_output_dir(cfg)
+      filename=trim(cfg%output_dir)//'/'//trim(cfg%output_prefix)//'_momentum_v_time.dat'
+      open(newunit=unit, file=trim(filename), status='replace', action='write')
+      write(unit, '(A)') '# id step time mu'  
+   end subroutine open_momentum_evolution_file
+
+   subroutine write_momentum_evolution(cfg, grid, unit, istep, time, part)
+      type(grid_t), intent(in) :: grid
+      type(config_t), intent(in) :: cfg
+      type(particles_t), intent(in) :: part
+      real(dp), intent(in) :: time
+      integer, intent(in) :: istep, unit
+      integer :: ip, idx
+      real(dp) :: momentum
+      real(dp) :: dxdt,dydt,dzdt,dvpardt 
+      type(field_sample_t) :: fs
+      logical :: inside
+
+      if (cfg%trajectory_nids >0) then
+         do ip=1, cfg%trajectory_nids 
+            idx = cfg%trajectory_ids(ip)
+            if (idx >= 1 .and. idx <= part%np .and. part%active(idx)) then
+               call cic_sample_fields(grid, part%x(idx), part%y(idx), part%z(idx), fs, inside)
+               if (.not. inside) cycle
+               call guiding_center_rhs(cfg, part%x(idx), part%y(idx), part%z(idx), part%vpar(idx), part%mu(idx), fs, dxdt, dydt, dzdt, dvpardt)
+               momentum =  LOG10(part%mu(idx))
+               write(unit, '(I10, 1X, I8, 1X, ES24.15, 1X, ES24.15)') &
+                  idx, istep, time, momentum
+            end if
+         end do
+      else
+         do idx = 1, min(cfg%trajectory_npart, part%np)
+            if (.not. part%active(idx)) cycle
+               call cic_sample_fields(grid, part%x(idx), part%y(idx), part%z(idx), fs, inside)
+               if (.not. inside) cycle
+               call guiding_center_rhs(cfg, part%x(idx), part%y(idx), part%z(idx), part%vpar(idx), part%mu(idx), fs, dxdt, dydt, dzdt, dvpardt)    
+               momentum =  LOG10(part%mu(idx))
+            write(unit, '(I10, 1X, I8, 1X, ES24.15, 1X, ES24.15)') &
+               idx, istep, time, momentum
+         end do
+      end if
+
+   end subroutine write_momentum_evolution
 
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!KINETIC ENERGY!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 
