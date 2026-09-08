@@ -61,7 +61,7 @@
   loop_azimuthal_factor_2 = -1.0d0
 
   ! Particulas.
-  npart       = 100
+  npart       = 1000
   nsteps      = 40000
   dt          = 1.0d-3
   temperature = 1.0d6 !1773.0d0 
