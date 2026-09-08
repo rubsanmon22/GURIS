@@ -7,7 +7,10 @@
 module mod_output
   use mod_precision
   use mod_config
+  use mod_grid
   use mod_particles
+  use mod_cic
+  use mod_evolution_guiding_center
   implicit none
 
 contains
@@ -138,6 +141,64 @@ contains
          end do
       end if
    end subroutine write_trajectory
+
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!ENERGY EVOLUTION!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!KINETIC ENERGY!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+   subroutine open_energy_evolution_file(cfg,unit)
+      type(config_t), intent(in) :: cfg
+      integer, intent(out) :: unit
+      character(1024) :: filename
+
+      call ensure_output_dir(cfg)
+      filename=trim(cfg%output_dir)//'/'//trim(cfg%output_prefix)//'_energy_v_time.dat'
+      open(newunit=unit, file=trim(filename), status='replace', action='write')
+      write(unit, '(A)') '# id step time E_kin'  
+   End subroutine open_energy_evolution_file
+
+   subroutine write_energy_evolution(cfg, grid, unit, istep, time, part)
+      type(grid_t), intent(in) :: grid
+      type(config_t), intent(in) :: cfg
+      type(particles_t), intent(in) :: part
+      real(dp), intent(in) :: time
+      integer, intent(in) :: istep, unit
+      integer :: ip, idx
+      real(dp) :: ekin
+      real(dp) :: dxdt,dydt,dzdt,dvpardt 
+      type(field_sample_t) :: fs
+      logical :: inside
+
+      if (cfg%trajectory_nids >0) then
+         do ip=1, cfg%trajectory_nids 
+            idx = cfg%trajectory_ids(ip)
+            if (idx >= 1 .and. idx <= part%np .and. part%active(idx)) then
+               call cic_sample_fields(grid, part%x(idx), part%y(idx), part%z(idx), fs, inside)
+               if (.not. inside) cycle
+               call guiding_center_rhs(cfg, part%x(idx), part%y(idx), part%z(idx), part%vpar(idx), part%mu(idx), fs, dxdt, dydt, dzdt, dvpardt)
+               ekin = 0.5_dp * cfg%m_particle * (dxdt**2 + dydt**2 + dzdt**2) + &
+                       part%mu(idx) * fs%bmag
+               write(unit, '(I10, 1X, I8, 1X, ES24.15, 1X, ES24.15)') &
+                  idx, istep, time, ekin
+            end if
+         end do
+      else
+         do idx = 1, min(cfg%trajectory_npart, part%np)
+            if (.not. part%active(idx)) cycle
+               call cic_sample_fields(grid, part%x(idx), part%y(idx), part%z(idx), fs, inside)
+               if (.not. inside) cycle
+               call guiding_center_rhs(cfg, part%x(idx), part%y(idx), part%z(idx), part%vpar(idx), part%mu(idx), fs, dxdt, dydt, dzdt, dvpardt)    
+               ekin = 0.5_dp * cfg%m_particle * (dxdt**2 + dydt**2 + dzdt**2) + &
+                       part%mu(idx) * fs%bmag
+            write(unit, '(I10, 1X, I8, 1X, ES24.15, 1X, ES24.15)') &
+               idx, istep, time, ekin
+         end do
+      end if
+
+   end subroutine write_energy_evolution
+
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!KINETIC ENERGY!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!ENERGY EVOLUTION!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+
 
    subroutine write_fields(cfg, grid)
       type(config_t), intent(in) :: cfg
