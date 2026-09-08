@@ -30,7 +30,7 @@ program gc_particles
   integer           :: istep, ip, nactive, progress_stride
   real(dp)          :: t_start, t_end, t_evolve, time
   character (len=256) :: input_file
-  integer :: traj_unit
+   integer :: traj_unit, energy_unit
   
 
   input_file = 'input.nml'
@@ -84,10 +84,13 @@ program gc_particles
   ! Abrir el archivo de trayectoria si se requiere
   if (cfg%write_trajectories) then
       call open_trajectory_file(cfg, traj_unit)
+      call open_energy_evolution_file(cfg, energy_unit)
       time = 0.0_dp
       call write_trajectory(cfg, traj_unit, 0, 0.0_dp, part)
+      call write_energy_evolution(cfg, grid, energy_unit, 0, 0.0_dp, part)
   else
-      traj_unit = -1 ! No escribo las trayectorias
+      traj_unit = -1 ! No escribo nada
+      energy_unit = -1
   end if
 
   write(*,*) 'Evolving particles...'
@@ -106,6 +109,7 @@ program gc_particles
          if (mod(istep, max(1, cfg%trajectory_stride)) == 0) then
             time = real(istep, dp) * cfg%dt
             call write_trajectory(cfg, traj_unit, istep, time, part)
+            call write_energy_evolution(cfg, grid, energy_unit, istep, time, part)
          end if
       end if
 
@@ -115,7 +119,9 @@ program gc_particles
      end if
   end do
 
-  if (traj_unit > 0) close(traj_unit)
+   if (traj_unit > 0) close(traj_unit)
+   if (energy_unit > 0) close(energy_unit)
+
 
   t_end = omp_get_wtime()
   t_evolve = t_end - t_start
