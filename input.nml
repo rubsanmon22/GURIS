@@ -49,6 +49,8 @@
   ! Parámetro de loop
   B0_loop = 4.0d-3
   L0 = 1.0d6
+  E0_loop = 7.8d3
+  electric_loop = .true.
 
 
   ! Regiones azimutales en unidades de L0: [zmin,zmax].

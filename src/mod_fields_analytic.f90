@@ -100,7 +100,8 @@ contains
     type(grid_t), intent(out) :: grid
     integer   :: i, j, k
     real(dp)  :: xx, yy, zz, rho
-    real(dp)  :: B0_loop, L0
+    real(dp)  :: B0_loop, L0, E0_loop
+    logical   :: electric_loop
     real(dp)  :: zmin_1, zmax_1, zmin_2, zmax_2
     real(dp) :: azimuthal_factor
 
@@ -115,6 +116,8 @@ contains
     zmax_1 = cfg%loop_azimuthal_zmax_1 * L0
     zmin_2 = cfg%loop_azimuthal_zmin_2 * L0
     zmax_2 = cfg%loop_azimuthal_zmax_2 * L0
+    electric_loop = cfg%electric_loop
+    E0_loop = cfg%E0_loop
 
     do k = 1, grid%nz
       do j = 1, grid%ny
@@ -128,8 +131,10 @@ contains
           ! Bz con caída radial: B0 dentro de L0 y 0.75 B0 fuera
           if (rho <= L0) then
             grid%bz(i,j,k) = B0_loop
+            grid%ez(i,j,k) = cfg%ez0
           else
             grid%bz(i,j,k) = 0.75_dp * B0_loop
+            grid%ez(i,j,k) = cfg%ez0
           end if
 
           ! Campo azimutal en dos intervalos configurables de z/L0.
@@ -145,18 +150,28 @@ contains
             if (rho > 0.0_dp) then
               grid%bx(i,j,k) = -azimuthal_factor * B0_loop * (yy / rho)
               grid%by(i,j,k) =  azimuthal_factor * B0_loop * (xx / rho)
+              grid%ex(i,j,k) = cfg%ex0
+              grid%ey(i,j,k) = cfg%ey0              
+              if (electric_loop .eqv. .true.) then
+              grid%ex(i,j,k) = -azimuthal_factor * E0_loop * (yy / rho)
+              grid%ey(i,j,k) = -azimuthal_factor * E0_loop * (xx / rho)
+              grid%ez(i,j,k) = 0.0_dp
+              else
+              grid%ex(i,j,k) = cfg%ex0
+              grid%ey(i,j,k) = cfg%ey0              
+              end if
             else
               grid%bx(i,j,k) = 0.0_dp
               grid%by(i,j,k) = 0.0_dp
+              grid%ex(i,j,k) = cfg%ex0
+              grid%ey(i,j,k) = cfg%ey0  
             end if
           else
             grid%bx(i,j,k) = 0.0_dp
             grid%by(i,j,k) = 0.0_dp
+            grid%ex(i,j,k) = cfg%ex0
+            grid%ey(i,j,k) = cfg%ey0
           end if
-
-          grid%ex(i,j,k) = cfg%ex0
-          grid%ey(i,j,k) = cfg%ey0
-          grid%ez(i,j,k) = cfg%ez0
 
         end do
       end do

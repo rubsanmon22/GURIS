@@ -28,20 +28,21 @@ module mod_config
      real(dp) :: rho = 0.5_dp ! Radio del loop [m]
      real(dp) :: phi = 0.0_dp ! Ángulo del loop [rad]
      real(dp) :: L0 = 1.0_dp ! Longitud característica [m]
-    real(dp) :: loop_azimuthal_zmin_1 = -9.5_dp ! limites en unidades de L0
-    real(dp) :: loop_azimuthal_zmax_1 = -8.5_dp
-    real(dp) :: loop_azimuthal_zmin_2 = 8.5_dp
-    real(dp) :: loop_azimuthal_zmax_2 = 9.5_dp
-    real(dp) :: loop_azimuthal_factor_1 = 1.0_dp
-    real(dp) :: loop_azimuthal_factor_2 = -1.0_dp
+     real(dp) :: E0_loop = 7.8d3 ! Campo Eléctrico característico del loop [V/m]
+     real(dp) :: loop_azimuthal_zmin_1 = -9.5_dp ! limites en unidades de L0
+     real(dp) :: loop_azimuthal_zmax_1 = -8.5_dp
+     real(dp) :: loop_azimuthal_zmin_2 = 8.5_dp
+     real(dp) :: loop_azimuthal_zmax_2 = 9.5_dp
+     real(dp) :: loop_azimuthal_factor_1 = 1.0_dp
+     real(dp) :: loop_azimuthal_factor_2 = -1.0_dp
 
      integer :: npart = 10000, nsteps = 200
      real(dp) :: dt = 1.0e-3_dp ! paso de tiempo en segundos
      real(dp) :: temperature = 1.0_dp
-    integer  :: particle_position_mode = 2
-    real(dp) :: particle_cylinder_radius = 0.5_dp
-    real(dp) :: particle_cylinder_zmin = 0.0_dp
-    real(dp) :: particle_cylinder_zmax = -1.0_dp
+     integer  :: particle_position_mode = 2
+     real(dp) :: particle_cylinder_radius = 0.5_dp
+     real(dp) :: particle_cylinder_zmin = 0.0_dp
+     real(dp) :: particle_cylinder_zmax = -1.0_dp
      real(dp) :: q_particle = -1.602e-19_dp ! carga de e en SI
      real(dp) :: m_particle = 9.109e-31_dp ! masa de e en SI
      real(dp) :: kb = 1.381e-23_dp ! constante de Boltzmann en SI
@@ -50,6 +51,7 @@ module mod_config
      logical :: use_gradb_drift = .true.
      logical :: use_curvature_drift = .true.
      logical :: use_mirror_force = .true.
+     logical :: electric_loop = .false. ! Flag to enable/disable the electric field in the loop configuration
      real(dp) :: exb_factor = 1.0_dp ! factor de escala para el drift ExB 
 
      character(len=256) :: boundary_condition = "periodic"
@@ -83,7 +85,7 @@ contains
     real(dp)  :: particle_cylinder_radius, particle_cylinder_zmin
     real(dp)  :: particle_cylinder_zmax
     real (dp) :: dipole_B0, dipole_rT
-    real(dp)  :: B0_loop, rho, phi, L0
+    real(dp)  :: B0_loop, rho, phi, L0, E0_loop
     real(dp)  :: loop_azimuthal_zmin_1, loop_azimuthal_zmax_1
     real(dp)  :: loop_azimuthal_zmin_2, loop_azimuthal_zmax_2
     real(dp)  :: loop_azimuthal_factor_1, loop_azimuthal_factor_2
@@ -94,6 +96,7 @@ contains
     integer   :: unit, ios
     logical   :: exists
     logical   :: write_trajectories
+    logical   :: electric_loop 
     integer   :: trajectory_npart, trajectory_stride, trajectory_nids
     integer, dimension(100) :: trajectory_ids
 
@@ -108,6 +111,7 @@ contains
          exb_factor, boundary_condition, output_dir, output_prefix, &
          nbins_energy, random_seed, &
          dipole_B0, dipole_rT, B0_loop, rho, phi, L0, &
+         E0_loop, electric_loop, &
          loop_azimuthal_zmin_1, loop_azimuthal_zmax_1, &
          loop_azimuthal_zmin_2, loop_azimuthal_zmax_2, &
          loop_azimuthal_factor_1, loop_azimuthal_factor_2, &
@@ -153,6 +157,8 @@ contains
     rho = cfg%rho
     phi = cfg%phi
     L0 = cfg%L0
+    E0_loop = cfg%E0_loop
+    electric_loop = cfg%electric_loop
     loop_azimuthal_zmin_1 = cfg%loop_azimuthal_zmin_1
     loop_azimuthal_zmax_1 = cfg%loop_azimuthal_zmax_1
     loop_azimuthal_zmin_2 = cfg%loop_azimuthal_zmin_2
@@ -214,12 +220,14 @@ contains
     cfg%rho = rho
     cfg%phi = phi
     cfg%L0 = L0
+    cfg%E0_loop = E0_loop
     cfg%loop_azimuthal_zmin_1 = loop_azimuthal_zmin_1
     cfg%loop_azimuthal_zmax_1 = loop_azimuthal_zmax_1
     cfg%loop_azimuthal_zmin_2 = loop_azimuthal_zmin_2
     cfg%loop_azimuthal_zmax_2 = loop_azimuthal_zmax_2
     cfg%loop_azimuthal_factor_1 = loop_azimuthal_factor_1
     cfg%loop_azimuthal_factor_2 = loop_azimuthal_factor_2
+    cfg%electric_loop = electric_loop
 
   end subroutine read_config
 
@@ -243,5 +251,6 @@ contains
     write(*,*) " dipole_B0 = ", cfg%dipole_B0
     write(*,*) " dipole_rT = ", cfg%dipole_rT
     write(*,*) " B0_loop = ", cfg%B0_loop
+    write(*,*) " E0_loop = ", cfg%E0_loop
   end subroutine print_config
 end module mod_config
