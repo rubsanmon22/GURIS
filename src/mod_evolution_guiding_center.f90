@@ -35,6 +35,7 @@ contains
 
     ! parallel vecE
     epar=fs%ex*fs%bhx + fs%ey*fs%bhy + fs%ez*fs%bhz
+    !print*, "epar: ", epar
 
     ! drift E: ve = vecE x vecB/B^2
     vex=0.0_dp; vey=0.0_dp; vez=0.0_dp
@@ -42,6 +43,7 @@ contains
        vex=cfg%exb_factor*(fs%ey*fs%bz - fs%ez*fs%by)*inv_b2
        vey=cfg%exb_factor*(fs%ez*fs%bx - fs%ex*fs%bz)*inv_b2
        vez=cfg%exb_factor*(fs%ex*fs%by - fs%ey*fs%bx)*inv_b2
+       !print*, "vex: ", vex, "vey: ", vey, "vez: ", vez
     end if
 
     ! (bxg, byg, bzg) = vecb x grad B,
@@ -51,8 +53,10 @@ contains
        bxg=fs%bhy*fs%gradb_z - fs%bhz*fs%gradb_y
        byg=fs%bhz*fs%gradb_x - fs%bhx*fs%gradb_z
        bzg=fs%bhx*fs%gradb_y - fs%bhy*fs%gradb_x
+       !print*, "bxg: ", bxg, "byg: ", byg, "bzg: ", bzg
        vgbx=((mu*m)/(q*fs%bmag))*bxg; vgby=((mu*m)/(q*fs%bmag))*byg; vgbz=((mu*m)/(q*fs%bmag))*bzg
-    end if
+      !print*, "vgbx: ", vgbx, "vgby: ", vgby, "vgbz: ", vgbz
+     end if
 
     ! (bxk, byk, bzk) =  b x kappa: kappa = b . grad b
     ! drift curvature: vc = m*vpar**2/(q*B) vecb x kappa
@@ -64,13 +68,15 @@ contains
        vcx=(m*vpar*vpar/(q*fs%bmag))*bxk
        vcy=(m*vpar*vpar/(q*fs%bmag))*byk
        vcz=(m*vpar*vpar/(q*fs%bmag))*bzk
+       !print*, "vcx: ", vcx, "vcy: ", vcy, "vcz: ", vcz
     end if
 
     ! dr/dt = vpar b + vdrift; vdrift = ve + vgb + vc (electric, gradient of B and curvature)
     dxdt=vpar*fs%bhx + vex + vgbx + vcx
     dydt=vpar*fs%bhy + vey + vgby + vcy
     dzdt=vpar*fs%bhz + vez + vgbz + vcz
-    
+    print*, "dxdt: ", dxdt, "dydt: ", dydt, "dzdt: ", dzdt
+
     ! dvpar/dt = q/m epar - mu/m bgradb
     if (cfg%use_mirror_force) then
        ! bdgradb = vecb . grad vecb

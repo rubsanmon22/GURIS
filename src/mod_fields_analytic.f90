@@ -152,7 +152,7 @@ contains
               grid%by(i,j,k) =  azimuthal_factor * B0_loop * (xx/L0)
               grid%ex(i,j,k) = cfg%ex0
               grid%ey(i,j,k) = cfg%ey0      
-              print*, grid%bx(i,j,k), grid%by(i,j,k)        
+              !print*, grid%bx(i,j,k), grid%by(i,j,k)        
               if (electric_loop .eqv. .true.) then
               grid%ex(i,j,k) = -azimuthal_factor * E0_loop * (yy/L0)
               grid%ey(i,j,k) =  azimuthal_factor * E0_loop * (xx/L0)
