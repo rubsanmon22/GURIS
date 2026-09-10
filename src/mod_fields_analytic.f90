@@ -108,6 +108,7 @@ contains
   real(dp) :: zmin_1, zmax_1
   real(dp) :: zmin_2, zmax_2
   real(dp) :: azimuthal_factor
+  real(dp) :: radial_profile, r_c
 
   logical :: electric_loop
   logical :: in_azimuthal_region
@@ -124,6 +125,7 @@ contains
   B0_loop = cfg%B0_loop
   L0      = cfg%L0
   E0_loop = cfg%E0_loop
+  r_c     = 0.5_dp*L0  ! Radio característico para el perfil radial del campo azimutal
 
   zmin_1 = cfg%loop_azimuthal_zmin_1 * L0
   zmax_1 = cfg%loop_azimuthal_zmax_1 * L0
@@ -159,24 +161,29 @@ contains
           azimuthal_factor = 0.0_dp
         end if
         ! Region donde existe el campo magnetico azimutal.
-        in_azimuthal_region = azimuthal_factor /= 0.0_dp .and. rho < 0.75_dp * L0
+        in_azimuthal_region = abs(azimuthal_factor) > 1.0e-10_dp .and. rho < 0.75_dp * L0
+      
         ! Campo magnetico azimutal Bx, By.
         if (in_azimuthal_region) then
           grid%bx(i,j,k) = -azimuthal_factor * B0_loop * (yy / L0)
-
           grid%by(i,j,k) =  azimuthal_factor * B0_loop * (xx / L0)
         else
           grid%bx(i,j,k) = 0.0_dp
           grid%by(i,j,k) = 0.0_dp
         end if
         ! Campo electrico paralelo a B.
-        if (electric_loop .and. in_azimuthal_region) then
-          bmag_local = sqrt(grid%bx(i,j,k)**2 + grid%by(i,j,k)**2 + grid%bz(i,j,k)**2 )
+        if (electric_loop .eqv. .true.) then
+          ! 1. Calculamos la magnitud de B local para proyectar paralelamente
+          bmag_local = sqrt(grid%bx(i,j,k)**2 + grid%by(i,j,k)**2 + grid%bz(i,j,k)**2)
+          
+          ! 2. Calculamos el perfil gaussiano en función de rho
+          radial_profile = exp( -(rho / r_c)**2 )
+          
           if (bmag_local > 0.0_dp) then
-            grid%ex(i,j,k) = azimuthal_factor * E0_loop * grid%bx(i,j,k) / bmag_local
-            grid%ey(i,j,k) = azimuthal_factor * E0_loop * grid%by(i,j,k) / bmag_local
-            grid%ez(i,j,k) = azimuthal_factor * E0_loop * grid%bz(i,j,k) / bmag_local
-            !print*, "E field set at (", i, j, k, ") to (", grid%ex(i,j,k), grid%ey(i,j,k), grid%ez(i,j,k), ")"
+            ! 3. Modulamos la amplitud con el perfil radial Y el factor azimutal (signo de la corriente)
+            grid%ex(i,j,k) = azimuthal_factor * (E0_loop * radial_profile) * (grid%bx(i,j,k) / bmag_local)
+            grid%ey(i,j,k) = azimuthal_factor * (E0_loop * radial_profile) * (grid%by(i,j,k) / bmag_local)
+            grid%ez(i,j,k) = azimuthal_factor * (E0_loop * radial_profile) * (grid%bz(i,j,k) / bmag_local)
           else
             grid%ex(i,j,k) = cfg%ex0
             grid%ey(i,j,k) = cfg%ey0

@@ -59,13 +59,13 @@
   loop_azimuthal_zmax_1 = -1.25d0
   loop_azimuthal_zmin_2 =  1.25d0
   loop_azimuthal_zmax_2 =  3.5d0
-  loop_azimuthal_factor_1 = -1.0d0
-  loop_azimuthal_factor_2 =  1.0d0
+  loop_azimuthal_factor_1 =  1.0d0
+  loop_azimuthal_factor_2 = -1.0d0
 
   ! Particulas.
   npart       = 100000
-  nsteps      = 16000
-  dt          = 1.0d-4
+  nsteps      = 1600
+  dt          = 1.0d-3
   temperature = 0.8d6 !1773.0d0 
 
   ! 1 = todo el dominio; 2 = cilindro.
@@ -110,7 +110,7 @@
 
   output_dir    = "output"
   output_prefix = "gc_txt"
-  nbins_energy  = 100
+  nbins_energy  = 80
 
   random_seed = 12345
 /
