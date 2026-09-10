@@ -50,7 +50,7 @@
   B0_loop = 4.0d-3
   L0 = 1.0d6
   E0_loop = 2.0d-2
-  electric_loop = .false.
+  electric_loop = .true.
 
 
   ! Regiones azimutales en unidades de L0: [zmin,zmax].

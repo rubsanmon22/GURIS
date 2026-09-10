@@ -173,9 +173,9 @@ contains
         if (electric_loop .and. in_azimuthal_region) then
           bmag_local = sqrt(grid%bx(i,j,k)**2 + grid%by(i,j,k)**2 + grid%bz(i,j,k)**2 )
           if (bmag_local > 0.0_dp) then
-            grid%ex(i,j,k) = E0_loop * grid%bx(i,j,k) / bmag_local
-            grid%ey(i,j,k) = E0_loop * grid%by(i,j,k) / bmag_local
-            grid%ez(i,j,k) = E0_loop * grid%bz(i,j,k) / bmag_local
+            grid%ex(i,j,k) = azimuthal_factor * E0_loop * grid%bx(i,j,k) / bmag_local
+            grid%ey(i,j,k) = azimuthal_factor * E0_loop * grid%by(i,j,k) / bmag_local
+            grid%ez(i,j,k) = azimuthal_factor * E0_loop * grid%bz(i,j,k) / bmag_local
             !print*, "E field set at (", i, j, k, ") to (", grid%ex(i,j,k), grid%ey(i,j,k), grid%ez(i,j,k), ")"
           else
             grid%ex(i,j,k) = cfg%ex0
