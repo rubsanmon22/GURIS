@@ -125,7 +125,7 @@ contains
   B0_loop = cfg%B0_loop
   L0      = cfg%L0
   E0_loop = cfg%E0_loop
-  r_c     = 0.5_dp*L0  ! Radio característico para el perfil radial del campo azimutal
+  r_c     = 0.05_dp*L0  ! Radio característico para el perfil radial del campo azimutal
 
   zmin_1 = cfg%loop_azimuthal_zmin_1 * L0
   zmax_1 = cfg%loop_azimuthal_zmax_1 * L0
@@ -177,8 +177,13 @@ contains
           bmag_local = sqrt(grid%bx(i,j,k)**2 + grid%by(i,j,k)**2 + grid%bz(i,j,k)**2)
           
           ! 2. Calculamos el perfil gaussiano en función de rho
+          !Sin perfil radial
+          !radial_profile = 1.0_dp
+          !Perfil Gaussiano
           radial_profile = exp( -(rho / r_c)**2 )
-          
+          ! Nuevo perfil para forzar una ley de potencias con índice delta = 4
+          !radial_profile = (1.0_dp + (rho / r_c)**2)**(-1.0_dp / 3.0_dp) 
+
           if (bmag_local > 0.0_dp) then
             ! 3. Modulamos la amplitud con el perfil radial Y el factor azimutal (signo de la corriente)
             grid%ex(i,j,k) = azimuthal_factor * (E0_loop * radial_profile) * (grid%bx(i,j,k) / bmag_local)

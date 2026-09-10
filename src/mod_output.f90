@@ -144,7 +144,7 @@ contains
       call ensure_output_dir(cfg)
       filename=trim(cfg%output_dir)//'/'//trim(cfg%output_prefix)//'_trajectories.dat'
       open(newunit=unit, file=trim(filename), status='replace', action='write')
-      write(unit, '(A)') '# step time id x y z active'
+      write(unit, '(A)') '# step time id x y z vpar mu active'
       
   end subroutine open_trajectory_file
 

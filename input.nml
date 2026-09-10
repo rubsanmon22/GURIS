@@ -5,7 +5,7 @@
   ! field_source = "loop" usa el modelo analítico de loop de Sieyra 2014
   field_source = "loop"
   file_type    = "txt"
-  field_file   = "fields/dipole.txt" ! Lee dipolo en carpeta /fields/
+  field_file   = "fields/karampelas_j.txt" ! Lee dipolo en carpeta /fields/
   ! field_file   = "fields/uniform.txt" ! Lee campo uniforme en carpeta /fields/ basado en el input.nml
   ! field_file   = "fields/loop.txt" ! Lee campo de loop a t=0 de Sierya et al. 2014
 
@@ -72,8 +72,8 @@
   particle_position_mode   = 2
 
   ! Distribucion termica dentro de un cilindro con eje z.
-  particle_cylinder_radius =  0.7d6
-  particle_cylinder_zmin   = -0.5d5
+  particle_cylinder_radius =  0.7d6 
+  particle_cylinder_zmin   =  0.5d5
   particle_cylinder_zmax   =  0.5d5
 
   ! Info general de las partículas
