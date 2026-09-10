@@ -96,87 +96,101 @@ contains
   end subroutine build_dipole_fields
 
  subroutine build_loop(cfg, grid)
-    type(config_t), intent(in) :: cfg
-    type(grid_t), intent(out) :: grid
-    integer   :: i, j, k
-    real(dp)  :: xx, yy, zz, rho
-    real(dp)  :: B0_loop, L0, E0_loop
-    logical   :: electric_loop
-    real(dp)  :: zmin_1, zmax_1, zmin_2, zmax_2
-    real(dp) :: azimuthal_factor
 
-    
-    ! Memoria y definición coordenadas uniformes de la grilla
-    call allocate_base_grid(grid, cfg%nx, cfg%ny, cfg%nz)
-    call set_uniform_coordinates(grid, cfg%xmin, cfg%xmax, cfg%ymin, cfg%ymax, cfg%zmin, cfg%zmax)
+  type(config_t), intent(in)  :: cfg
+  type(grid_t),   intent(out) :: grid
 
-    B0_loop = cfg%B0_loop
-    L0 = cfg%L0
-    zmin_1 = cfg%loop_azimuthal_zmin_1 * L0
-    zmax_1 = cfg%loop_azimuthal_zmax_1 * L0
-    zmin_2 = cfg%loop_azimuthal_zmin_2 * L0
-    zmax_2 = cfg%loop_azimuthal_zmax_2 * L0
-    electric_loop = cfg%electric_loop
-    E0_loop = cfg%E0_loop
+  integer :: i, j, k
 
-    do k = 1, grid%nz
-      do j = 1, grid%ny
-        do i = 1, grid%nx
+  real(dp) :: xx, yy, zz
+  real(dp) :: rho, bmag_local
+  real(dp) :: B0_loop, L0, E0_loop
+  real(dp) :: zmin_1, zmax_1
+  real(dp) :: zmin_2, zmax_2
+  real(dp) :: azimuthal_factor
 
-          xx = grid%x(i)
-          yy = grid%y(j)
-          zz = grid%z(k)
-          rho = sqrt(xx**2 + yy**2)
+  logical :: electric_loop
+  logical :: in_azimuthal_region
 
-          ! Bz con caída radial: B0 dentro de L0 y 0.75 B0 fuera
-          if (rho <= L0) then
-            grid%bz(i,j,k) = B0_loop
-            grid%ez(i,j,k) = cfg%ez0
+
+  call allocate_base_grid(grid, cfg%nx, cfg%ny, cfg%nz)
+
+  call set_uniform_coordinates( &
+       grid, cfg%xmin, cfg%xmax, &
+       cfg%ymin, cfg%ymax, &
+       cfg%zmin, cfg%zmax)
+
+
+  B0_loop = cfg%B0_loop
+  L0      = cfg%L0
+  E0_loop = cfg%E0_loop
+
+  zmin_1 = cfg%loop_azimuthal_zmin_1 * L0
+  zmax_1 = cfg%loop_azimuthal_zmax_1 * L0
+  zmin_2 = cfg%loop_azimuthal_zmin_2 * L0
+  zmax_2 = cfg%loop_azimuthal_zmax_2 * L0
+
+  electric_loop = cfg%electric_loop
+
+
+  do k = 1, grid%nz
+    do j = 1, grid%ny
+      do i = 1, grid%nx
+
+        xx = grid%x(i)
+        yy = grid%y(j)
+        zz = grid%z(k)
+
+        rho = sqrt(xx**2 + yy**2)
+
+        ! Campo magnetico axial Bz.
+        if (rho <= L0) then
+          grid%bz(i,j,k) = B0_loop
+        else
+          grid%bz(i,j,k) = 0.75_dp * B0_loop
+        end if
+
+        ! Determinar el factor azimutal segun z/L0.
+        if (zz >= zmin_1 .and. zz <= zmax_1) then
+          azimuthal_factor = cfg%loop_azimuthal_factor_1
+        else if (zz >= zmin_2 .and. zz <= zmax_2) then
+          azimuthal_factor = cfg%loop_azimuthal_factor_2
+        else
+          azimuthal_factor = 0.0_dp
+        end if
+        ! Region donde existe el campo magnetico azimutal.
+        in_azimuthal_region = azimuthal_factor /= 0.0_dp .and. rho < 0.75_dp * L0
+        ! Campo magnetico azimutal Bx, By.
+        if (in_azimuthal_region) then
+          grid%bx(i,j,k) = -azimuthal_factor * B0_loop * (yy / L0)
+
+          grid%by(i,j,k) =  azimuthal_factor * B0_loop * (xx / L0)
+        else
+          grid%bx(i,j,k) = 0.0_dp
+          grid%by(i,j,k) = 0.0_dp
+        end if
+        ! Campo electrico paralelo a B.
+        if (electric_loop .and. in_azimuthal_region) then
+          bmag_local = sqrt(grid%bx(i,j,k)**2 + grid%by(i,j,k)**2 + grid%bz(i,j,k)**2 )
+          if (bmag_local > 0.0_dp) then
+            grid%ex(i,j,k) = E0_loop * grid%bx(i,j,k) / bmag_local
+            grid%ey(i,j,k) = E0_loop * grid%by(i,j,k) / bmag_local
+            grid%ez(i,j,k) = E0_loop * grid%bz(i,j,k) / bmag_local
+            !print*, "E field set at (", i, j, k, ") to (", grid%ex(i,j,k), grid%ey(i,j,k), grid%ez(i,j,k), ")"
           else
-            grid%bz(i,j,k) = 0.75_dp * B0_loop
-            grid%ez(i,j,k) = cfg%ez0
-          end if
-
-          ! Campo azimutal en dos intervalos configurables de z/L0.
-          if (zz >= zmin_1 .and. zz <= zmax_1) then
-            azimuthal_factor = cfg%loop_azimuthal_factor_1
-          else if (zz >= zmin_2 .and. zz <= zmax_2) then
-            azimuthal_factor = cfg%loop_azimuthal_factor_2
-          else
-            azimuthal_factor = 0.0_dp
-          end if
-
-          if (azimuthal_factor /= 0.0_dp) then
-            if (rho < 0.75_dp*L0) then
-              grid%bx(i,j,k) = -azimuthal_factor * B0_loop * (yy/L0)
-              grid%by(i,j,k) =  azimuthal_factor * B0_loop * (xx/L0)
-              grid%ex(i,j,k) = cfg%ex0
-              grid%ey(i,j,k) = cfg%ey0      
-              !print*, grid%bx(i,j,k), grid%by(i,j,k)        
-              if (electric_loop .eqv. .true.) then
-              grid%ex(i,j,k) = -azimuthal_factor * E0_loop * (yy/L0)
-              grid%ey(i,j,k) =  azimuthal_factor * E0_loop * (xx/L0)
-              grid%ez(i,j,k) = 0.0_dp
-              else
-              grid%ex(i,j,k) = cfg%ex0
-              grid%ey(i,j,k) = cfg%ey0              
-              end if
-            else
-              grid%bx(i,j,k) = 0.0_dp
-              grid%by(i,j,k) = 0.0_dp
-              grid%ex(i,j,k) = cfg%ex0
-              grid%ey(i,j,k) = cfg%ey0  
-            end if
-          else
-            grid%bx(i,j,k) = 0.0_dp
-            grid%by(i,j,k) = 0.0_dp
             grid%ex(i,j,k) = cfg%ex0
             grid%ey(i,j,k) = cfg%ey0
+            grid%ez(i,j,k) = cfg%ez0
           end if
-
-        end do
+        else
+          grid%ex(i,j,k) = cfg%ex0
+          grid%ey(i,j,k) = cfg%ey0
+          grid%ez(i,j,k) = cfg%ez0
+        end if
       end do
     end do
-  end subroutine build_loop
+  end do
+
+end subroutine build_loop
 
 end module mod_fields_analytic

@@ -20,6 +20,17 @@ contains
     call execute_command_line('mkdir -p '//trim(cfg%output_dir))
   end subroutine ensure_output_dir
 
+   logical function particle_is_in_domain(cfg, part, ip)
+      type(config_t), intent(in) :: cfg
+      type(particles_t), intent(in) :: part
+      integer, intent(in) :: ip
+
+      particle_is_in_domain = &
+             part%x(ip) >= cfg%xmin .and. part%x(ip) < cfg%xmax .and. &
+             part%y(ip) >= cfg%ymin .and. part%y(ip) < cfg%ymax .and. &
+             part%z(ip) >= cfg%zmin .and. part%z(ip) < cfg%zmax
+   end function particle_is_in_domain
+
   subroutine write_outputs(cfg,part)
     type(config_t), intent(in) :: cfg
     type(particles_t), intent(in) :: part
@@ -38,6 +49,8 @@ contains
     open(newunit=unit,file=trim(filename),status='replace',action='write')
     write(unit,'(A)') '# id x y z vpar mu active'
     do ip=1,part%np
+      if (.not. part%active(ip) .or. &
+          .not. particle_is_in_domain(cfg, part, ip)) cycle
        write(unit,'(I10,1X,5(ES24.15,1X),L1)') ip,part%x(ip),part%y(ip),part%z(ip),part%vpar(ip),part%mu(ip),part%active(ip)
     end do
     close(unit)
@@ -52,6 +65,8 @@ contains
     open(newunit=unit,file=trim(filename),status='replace',action='write')
     write(unit,'(A)') '# id E_initial E_final active'
     do ip=1,part%np
+      if (.not. part%active(ip) .or. &
+          .not. particle_is_in_domain(cfg, part, ip)) cycle
        write(unit,'(I10,1X,2(ES24.15,1X),L1)') ip,part%ekin_initial(ip),part%ekin_final(ip),part%active(ip)
     end do
     close(unit)
@@ -63,41 +78,57 @@ contains
     character(len=1024) :: filename
     integer :: unit, ip, ibin, nbins
     integer, allocatable :: hi(:), hf(:)
-    real(dp) :: emin, emax, de, ecenter, ei, ef
+   real(dp) :: emin, emax, log_emin, log_emax, dlog
+   real(dp) :: ecenter, ei, ef
     logical :: first
     nbins=cfg%nbins_energy
     allocate(hi(nbins),hf(nbins)); hi=0; hf=0
-    first=.true.; emin=0.0_dp; emax=1.0_dp
+   first=.true.; emin=0.0_dp; emax=0.0_dp
     do ip=1,part%np
+         if(.not. part%active(ip) .or. &
+             .not. particle_is_in_domain(cfg, part, ip)) cycle
        ei=part%ekin_initial(ip); ef=part%ekin_final(ip)
-       if (ei >= 0.0_dp .and. ef >= 0.0_dp) then
+       if (ei > 0.0_dp) then
           if (first) then
-             emin=min(ei,ef); emax=max(ei,ef); first=.false.
+             emin=ei; emax=ei; first=.false.
           else
-             emin=min(emin,min(ei,ef)); emax=max(emax,max(ei,ef))
+             emin=min(emin,ei); emax=max(emax,ei)
+          end if
+       end if
+       if (ef > 0.0_dp) then
+          if (first) then
+             emin=ef; emax=ef; first=.false.
+          else
+             emin=min(emin,ef); emax=max(emax,ef)
           end if
        end if
     end do
-    if (emax <= emin) then
-       if (emin == 0.0_dp) then; emin=-0.5_dp; emax=0.5_dp
-       else; emin=emin-0.5_dp*abs(emin); emax=emax+0.5_dp*abs(emax)
-       end if
+    if (first) then
+       emin=1.0e-30_dp; emax=1.0_dp
+    else if (emax <= emin) then
+       emin=emin/2.0_dp; emax=emax*2.0_dp
     end if
-    de=(emax-emin)/real(nbins,dp)
+    log_emin=log(emin)
+    log_emax=log(emax)
+    dlog=(log_emax-log_emin)/real(nbins,dp)
     do ip=1,part%np
+    if(.not. part%active(ip) .or. &
+       .not. particle_is_in_domain(cfg, part, ip)) cycle
        ei=part%ekin_initial(ip); ef=part%ekin_final(ip)
-       if (ei >= 0.0_dp) then
-          ibin=int((ei-emin)/de)+1; ibin=min(max(ibin,1),nbins); hi(ibin)=hi(ibin)+1
+       if (ei > 0.0_dp) then
+          ibin=int((log(ei)-log_emin)/dlog)+1
+          ibin=min(max(ibin,1),nbins); hi(ibin)=hi(ibin)+1
        end if
-       if (ef >= 0.0_dp) then
-          ibin=int((ef-emin)/de)+1; ibin=min(max(ibin,1),nbins); hf(ibin)=hf(ibin)+1
+       if (ef > 0.0_dp) then
+          ibin=int((log(ef)-log_emin)/dlog)+1
+          ibin=min(max(ibin,1),nbins); hf(ibin)=hf(ibin)+1
        end if
     end do
     filename=trim(cfg%output_dir)//'/'//trim(cfg%output_prefix)//'_energy_histogram.dat'
     open(newunit=unit,file=trim(filename),status='replace',action='write')
-    write(unit,'(A)') '# E_center N_initial N_final'
+    write(unit,'(A)') '# E_center(log) N_initial N_final'
     do ibin=1,nbins
-       ecenter=emin+(real(ibin,dp)-0.5_dp)*de
+       ecenter=exp(log_emin+(real(ibin,dp)-0.5_dp)*dlog)
        write(unit,'(ES24.15,1X,I12,1X,I12)') ecenter,hi(ibin),hf(ibin)
     end do
     close(unit)
@@ -145,105 +176,75 @@ contains
 
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!ENERGY EVOLUTION!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!KINETIC ENERGY!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-   subroutine open_energy_evolution_file(cfg,unit)
+     subroutine open_energy_evolution_file(cfg, unit)
       type(config_t), intent(in) :: cfg
-      integer, intent(out) :: unit
-      character(1024) :: filename
+      integer, intent(out)       :: unit
+      character(1024)            :: filename
 
       call ensure_output_dir(cfg)
-      filename=trim(cfg%output_dir)//'/'//trim(cfg%output_prefix)//'_energy_v_time.dat'
+      filename = trim(cfg%output_dir)//'/'//trim(cfg%output_prefix)//'_energy_v_time.dat'
       open(newunit=unit, file=trim(filename), status='replace', action='write')
-      write(unit, '(A)') '# id step time E_kin'  
-   End subroutine open_energy_evolution_file
 
-   subroutine write_energy_evolution(cfg, grid, unit, istep, time, part)
-      type(grid_t), intent(in) :: grid
-      type(config_t), intent(in) :: cfg
-      type(particles_t), intent(in) :: part
-      real(dp), intent(in) :: time
-      integer, intent(in) :: istep, unit
-      integer :: ip, idx
-      real(dp) :: ekin
-      real(dp) :: dxdt,dydt,dzdt,dvpardt 
-      type(field_sample_t) :: fs
-      logical :: inside
+      ! Cabecera generalizada con desglose de componentes
+      write(unit, '(A)') '# id step time E_kin E_par E_perp E_drift'
+  end subroutine open_energy_evolution_file
 
-      if (cfg%trajectory_nids >0) then
-         do ip=1, cfg%trajectory_nids 
+
+  subroutine write_energy_evolution(cfg, grid, unit, istep, time, part)
+      type(config_t), intent(in)     :: cfg
+      type(grid_t), intent(in)       :: grid
+      integer, intent(in)            :: unit, istep
+      real(dp), intent(in)           :: time
+      type(particles_t), intent(in)  :: part
+
+      integer                        :: ip, idx
+      real(dp)                       :: epar, eperp, ekin, edrift
+      real(dp)                       :: dxdt, dydt, dzdt, dvpardt
+      type(field_sample_t)           :: fs
+      logical                        :: inside
+
+      if (cfg%trajectory_nids > 0) then
+         do ip = 1, cfg%trajectory_nids 
             idx = cfg%trajectory_ids(ip)
             if (idx >= 1 .and. idx <= part%np .and. part%active(idx)) then
                call cic_sample_fields(grid, part%x(idx), part%y(idx), part%z(idx), fs, inside)
                if (.not. inside) cycle
-               call guiding_center_rhs(cfg, part%x(idx), part%y(idx), part%z(idx), part%vpar(idx), part%mu(idx), fs, dxdt, dydt, dzdt, dvpardt)
-               ekin = 0.5_dp * cfg%m_particle * (dxdt**2 + dydt**2 + dzdt**2) + &
-                       part%mu(idx) * fs%bmag
-               write(unit, '(I10, 1X, I8, 1X, ES24.15, 1X, ES24.15)') &
-                  idx, istep, time, ekin
+
+               ! 1. Componente paralela y perpendicular
+               epar  = 0.5_dp * cfg%m_particle * part%vpar(idx)**2
+               eperp = part%mu(idx) * fs%bmag
+               ekin  = epar + eperp
+
+               ! 2. Componente opcional de energía de derivas espaciales (para diagnóstico)
+               call guiding_center_rhs(cfg, part%x(idx), part%y(idx), part%z(idx), &
+                                       part%vpar(idx), part%mu(idx), fs, &
+                                       dxdt, dydt, dzdt, dvpardt)
+               edrift = 0.5_dp * cfg%m_particle * (dxdt**2 + dydt**2 + dzdt**2) - epar
+
+               write(unit, '(I10, 1X, I8, 1X, 4(ES24.15, 1X))') &
+                  idx, istep, time, ekin, epar, eperp, edrift
             end if
          end do
       else
          do idx = 1, min(cfg%trajectory_npart, part%np)
             if (.not. part%active(idx)) cycle
-               call cic_sample_fields(grid, part%x(idx), part%y(idx), part%z(idx), fs, inside)
-               if (.not. inside) cycle
-               call guiding_center_rhs(cfg, part%x(idx), part%y(idx), part%z(idx), part%vpar(idx), part%mu(idx), fs, dxdt, dydt, dzdt, dvpardt)    
-               ekin = 0.5_dp * cfg%m_particle * (dxdt**2 + dydt**2 + dzdt**2) + &
-                       part%mu(idx) * fs%bmag
-            write(unit, '(I10, 1X, I8, 1X, ES24.15, 1X, ES24.15)') &
-               idx, istep, time, ekin
+            call cic_sample_fields(grid, part%x(idx), part%y(idx), part%z(idx), fs, inside)
+            if (.not. inside) cycle
+
+            epar  = 0.5_dp * cfg%m_particle * part%vpar(idx)**2
+            eperp = part%mu(idx) * fs%bmag
+            ekin  = epar + eperp
+
+            call guiding_center_rhs(cfg, part%x(idx), part%y(idx), part%z(idx), &
+                                    part%vpar(idx), part%mu(idx), fs, &
+                                    dxdt, dydt, dzdt, dvpardt)
+            edrift = 0.5_dp * cfg%m_particle * (dxdt**2 + dydt**2 + dzdt**2) - epar
+
+            write(unit, '(I10, 1X, I8, 1X, 4(ES24.15, 1X))') &
+               idx, istep, time, ekin, epar, eperp, edrift
          end do
       end if
-
-   end subroutine write_energy_evolution
-
-   subroutine open_momentum_evolution_file(cfg,unit)
-      type(config_t), intent(in) :: cfg
-      integer, intent(out) :: unit
-      character(1024) :: filename
-
-      call ensure_output_dir(cfg)
-      filename=trim(cfg%output_dir)//'/'//trim(cfg%output_prefix)//'_momentum_v_time.dat'
-      open(newunit=unit, file=trim(filename), status='replace', action='write')
-      write(unit, '(A)') '# id step time mu'  
-   end subroutine open_momentum_evolution_file
-
-   subroutine write_momentum_evolution(cfg, grid, unit, istep, time, part)
-      type(grid_t), intent(in) :: grid
-      type(config_t), intent(in) :: cfg
-      type(particles_t), intent(in) :: part
-      real(dp), intent(in) :: time
-      integer, intent(in) :: istep, unit
-      integer :: ip, idx
-      real(dp) :: momentum
-      real(dp) :: dxdt,dydt,dzdt,dvpardt 
-      type(field_sample_t) :: fs
-      logical :: inside
-
-      if (cfg%trajectory_nids >0) then
-         do ip=1, cfg%trajectory_nids 
-            idx = cfg%trajectory_ids(ip)
-            if (idx >= 1 .and. idx <= part%np .and. part%active(idx)) then
-               call cic_sample_fields(grid, part%x(idx), part%y(idx), part%z(idx), fs, inside)
-               if (.not. inside) cycle
-               call guiding_center_rhs(cfg, part%x(idx), part%y(idx), part%z(idx), part%vpar(idx), part%mu(idx), fs, dxdt, dydt, dzdt, dvpardt)
-               momentum =  LOG10(part%mu(idx))
-               write(unit, '(I10, 1X, I8, 1X, ES24.15, 1X, ES24.15)') &
-                  idx, istep, time, momentum
-            end if
-         end do
-      else
-         do idx = 1, min(cfg%trajectory_npart, part%np)
-            if (.not. part%active(idx)) cycle
-               call cic_sample_fields(grid, part%x(idx), part%y(idx), part%z(idx), fs, inside)
-               if (.not. inside) cycle
-               call guiding_center_rhs(cfg, part%x(idx), part%y(idx), part%z(idx), part%vpar(idx), part%mu(idx), fs, dxdt, dydt, dzdt, dvpardt)    
-               momentum =  LOG10(part%mu(idx))
-            write(unit, '(I10, 1X, I8, 1X, ES24.15, 1X, ES24.15)') &
-               idx, istep, time, momentum
-         end do
-      end if
-
-   end subroutine write_momentum_evolution
+  end subroutine write_energy_evolution
 
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!KINETIC ENERGY!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 

@@ -8,24 +8,59 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 
-def load_energy_evolution(filename):
-    """Load id, step, time and energy from the Fortran output file."""
+ENERGY_COLUMNS = {
+    "total": "E_kin",
+    "e_kin": "E_kin",
+    "e_par": "E_par",
+    "e_perp": "E_perp",
+    "e_drift": "E_drift",
+}
+
+
+def load_energy_evolution(filename, energy_name="total"):
+    """Load id, step, time and the selected energy from the Fortran file."""
     if not filename.exists():
         raise FileNotFoundError(
             f"No encontré {filename}. Ejecutá la simulación con "
             "write_trajectories = .true."
         )
 
-    data = np.loadtxt(filename, comments="#", ndmin=2)
-    if data.shape[1] < 4:
+    requested_column = ENERGY_COLUMNS[energy_name]
+    header = None
+    for line in filename.read_text(encoding="utf-8").splitlines():
+        if line.lstrip().startswith("#"):
+            columns = line.lstrip()[1:].split()
+            if columns[:3] == ["id", "step", "time"]:
+                header = columns
+                break
+
+    if header is None:
         raise ValueError(
-            f"{filename} debe tener las columnas: id step time E_kin"
+            f"{filename} no contiene una cabecera válida. Se esperaba "
+            "'# id step time E_kin ...'."
         )
+    if requested_column not in header:
+        available = ", ".join(header[3:]) or "ninguna"
+        raise ValueError(
+            f"{filename} no contiene {requested_column}. Energías disponibles: {available}"
+        )
+
+    numeric_lines = [
+        line for line in filename.read_text(encoding="utf-8").splitlines()
+        if line.strip() and not line.lstrip().startswith("#")
+    ]
+    values = np.fromstring("\n".join(numeric_lines), sep=" ")
+    column_count = len(header)
+    if column_count < 4 or values.size % column_count != 0:
+        raise ValueError(
+            f"{filename} no contiene registros completos de {column_count} columnas."
+        )
+    data = values.reshape((-1, column_count))
 
     particle_id = data[:, 0].astype(int)
     step = data[:, 1].astype(int)
     time = data[:, 2]
-    energy = data[:, 3]
+    energy = data[:, header.index(requested_column)]
     valid = np.isfinite(time) & np.isfinite(energy)
 
     return particle_id[valid], step[valid], time[valid], energy[valid]
@@ -39,6 +74,7 @@ def plot_energy_evolution(
     prefix,
     selected_id=None,
     max_tracks=None,
+    energy_name="total",
 ):
     """Create all-particles and selected-particle energy plots."""
     output_directory.mkdir(parents=True, exist_ok=True)
@@ -63,6 +99,7 @@ def plot_energy_evolution(
         "legend.fontsize": 11,
     })
 
+    energy_label = ENERGY_COLUMNS[energy_name]
     fig, ax = plt.subplots(figsize=(9, 6))
     colors = plt.cm.turbo(np.linspace(0, 1, max(len(plotted_ids), 2)))
 
@@ -79,13 +116,13 @@ def plot_energy_evolution(
         )
 
     ax.set_xlabel("Tiempo [s]")
-    ax.set_ylabel(r"$E_{\rm kin}$ [J]")
-    ax.set_title("Evolución temporal de la energía")
+    ax.set_ylabel(rf"${energy_label}$ [J]")
+    ax.set_title(f"Evolución temporal de {energy_label}")
     ax.grid(True, linestyle="--", alpha=0.35)
     if len(plotted_ids) <= 15:
         ax.legend()
     fig.tight_layout()
-    all_figure = output_directory / f"{prefix}_energy_vs_time_all.png"
+    all_figure = output_directory / f"{prefix}_{energy_name}_vs_time_all.png"
     fig.savefig(all_figure, dpi=200)
     plt.close(fig)
 
@@ -99,11 +136,11 @@ def plot_energy_evolution(
         linewidth=1.8,
     )
     ax.set_xlabel("Tiempo [s]")
-    ax.set_ylabel(r"$E_{\rm kin}$ [J]")
-    ax.set_title(f"Evolución de la energía: partícula {selected_id}")
+    ax.set_ylabel(rf"${energy_label}$ [J]")
+    ax.set_title(f"Evolución de {energy_label}: partícula {selected_id}")
     ax.grid(True, linestyle="--", alpha=0.35)
     fig.tight_layout()
-    selected_figure = output_directory / f"{prefix}_energy_vs_time_id_{selected_id}.png"
+    selected_figure = output_directory / f"{prefix}_{energy_name}_vs_time_id_{selected_id}.png"
     fig.savefig(selected_figure, dpi=200)
     plt.close(fig)
 
@@ -118,12 +155,21 @@ def main():
     parser.add_argument("--prefix", default="gc_txt")
     parser.add_argument("--id", dest="selected_id", type=int, default=None)
     parser.add_argument("--max-tracks", type=int, default=15)
+    parser.add_argument(
+        "--energy",
+        type=str.lower,
+        choices=sorted(ENERGY_COLUMNS),
+        default="total",
+        help="Energía: total (= E_kin), e_kin, e_par, e_perp o e_drift.",
+    )
     args = parser.parse_args()
 
     input_directory = args.input_directory
     plot_directory = args.plot_directory or input_directory
     energy_file = input_directory / f"{args.prefix}_energy_v_time.dat"
-    particle_id, _step, time, energy = load_energy_evolution(energy_file)
+    particle_id, _step, time, energy = load_energy_evolution(
+        energy_file, energy_name=args.energy
+    )
     figures = plot_energy_evolution(
         particle_id,
         time,
@@ -132,6 +178,7 @@ def main():
         args.prefix,
         selected_id=args.selected_id,
         max_tracks=args.max_tracks,
+        energy_name=args.energy,
     )
 
     print(f"Partículas encontradas: {len(np.unique(particle_id))}")

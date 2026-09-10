@@ -75,7 +75,7 @@ contains
     dxdt=vpar*fs%bhx + vex + vgbx + vcx
     dydt=vpar*fs%bhy + vey + vgby + vcy
     dzdt=vpar*fs%bhz + vez + vgbz + vcz
-    print*, "dxdt: ", dxdt, "dydt: ", dydt, "dzdt: ", dzdt
+    !print*, "dxdt: ", dxdt, "dydt: ", dydt, "dzdt: ", dzdt
 
     ! dvpar/dt = q/m epar - mu/m bgradb
     if (cfg%use_mirror_force) then
