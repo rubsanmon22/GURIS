@@ -3,24 +3,24 @@
   ! field_source = "file" lee un TXT con columnas: x y z Bx By Bz Ex Ey Ez.
   ! field_source = "dipole" usa el campo dipolar
   ! field_source = "loop" usa el modelo analítico de loop de Sieyra 2014
-  field_source = "loop"
+  field_source = "file"
   file_type    = "txt"
-  field_file   = "fields/karampelas_j.txt" ! Lee dipolo en carpeta /fields/
+  field_file   = "../karampelas/karampelas_j.txt" 
   ! field_file   = "fields/uniform.txt" ! Lee campo uniforme en carpeta /fields/ basado en el input.nml
   ! field_file   = "fields/loop.txt" ! Lee campo de loop a t=0 de Sierya et al. 2014
 
   ! Grilla cartesiana uniforme.
-  nx = 41
-  ny = 41
-  nz = 161
+  nx = 100
+  ny = 100
+  nz = 474
 
 !  Coronal Loop
-  xmin = -1.0d6
-  xmax =  1.0d6
-  ymin = -1.0d6
-  ymax =  1.0d6
-  zmin = -1.0d7
-  zmax =  1.0d7
+  xmin = -1.98d6
+  xmax =  1.98d6
+  ymin = -1.98d6
+  ymax =  1.98d6
+  zmin = 0.04901961
+  zmax =  199.951d7
 
 !   Tierra
 !  xmin = -3.189d7
@@ -69,12 +69,12 @@
   temperature = 0.8d6 !1773.0d0 
 
   ! 1 = todo el dominio; 2 = cilindro.
-  particle_position_mode   = 2
+  particle_position_mode   = 1
 
   ! Distribucion termica dentro de un cilindro con eje z.
-  particle_cylinder_radius =  0.7d6 
-  particle_cylinder_zmin   =  0.5d5
-  particle_cylinder_zmax   =  0.5d5
+  particle_cylinder_radius =  1.98d6
+  particle_cylinder_zmin   =  0.04901961
+  particle_cylinder_zmax   =  199.951d7
 
   ! Info general de las partículas
   q_particle  = -1.602d-19
