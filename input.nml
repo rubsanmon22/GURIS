@@ -20,7 +20,7 @@
   ymin = -1.98d6
   ymax =  1.98d6
   zmin = 0.04901961
-  zmax =  199.951d7
+  zmax =  199.951d6
 
 !   Tierra
 !  xmin = -3.189d7
@@ -74,7 +74,7 @@
   ! Distribucion termica dentro de un cilindro con eje z.
   particle_cylinder_radius =  1.98d6
   particle_cylinder_zmin   =  0.04901961
-  particle_cylinder_zmax   =  199.951d7
+  particle_cylinder_zmax   =  199.951d6
 
   ! Info general de las partículas
   q_particle  = -1.602d-19
@@ -110,7 +110,7 @@
 
   output_dir    = "output"
   output_prefix = "gc_txt"
-  nbins_energy  = 80
+  nbins_energy  = 100
 
   random_seed = 12345
 /
