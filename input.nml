@@ -64,7 +64,7 @@
 
   ! Particulas.
   npart       = 1000000
-  nsteps      = 1600
+  nsteps      = 1500
   dt          = 1.0d-3
   temperature = 0.8d6 !1773.0d0 
 
@@ -106,10 +106,10 @@
   exb_factor = 1.0d0
 
   ! boundary_condition = "periodic" o "remove"
-  boundary_condition = "remove"
+  boundary_condition = "periodic"
 
   output_dir    = "output"
-  output_prefix = "gc_txt"
+  output_prefix = "uniform_distro_correc_periodic"
   nbins_energy  = 100
 
   random_seed = 12345
