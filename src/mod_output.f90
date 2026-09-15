@@ -49,8 +49,8 @@ contains
     open(newunit=unit,file=trim(filename),status='replace',action='write')
     write(unit,'(A)') '# id x y z vpar mu active'
     do ip=1,part%np
-      if (.not. part%active(ip) .or. &
-          .not. particle_is_in_domain(cfg, part, ip)) cycle
+   !   if (.not. part%active(ip) .or. &
+   !       .not. particle_is_in_domain(cfg, part, ip)) cycle
        write(unit,'(I10,1X,5(ES24.15,1X),L1)') ip,part%x(ip),part%y(ip),part%z(ip),part%vpar(ip),part%mu(ip),part%active(ip)
     end do
     close(unit)
@@ -65,8 +65,8 @@ contains
     open(newunit=unit,file=trim(filename),status='replace',action='write')
     write(unit,'(A)') '# id E_initial E_final active'
     do ip=1,part%np
-      if (.not. part%active(ip) .or. &
-          .not. particle_is_in_domain(cfg, part, ip)) cycle
+   !   if (.not. part%active(ip) .or. &
+   !       .not. particle_is_in_domain(cfg, part, ip)) cycle
        write(unit,'(I10,1X,2(ES24.15,1X),L1)') ip,part%ekin_initial(ip),part%ekin_final(ip),part%active(ip)
     end do
     close(unit)
@@ -85,8 +85,8 @@ contains
     allocate(hi(nbins),hf(nbins)); hi=0; hf=0
    first=.true.; emin=0.0_dp; emax=0.0_dp
     do ip=1,part%np
-         if(.not. part%active(ip) .or. &
-             .not. particle_is_in_domain(cfg, part, ip)) cycle
+      !   if(.not. part%active(ip) .or. &
+      !       .not. particle_is_in_domain(cfg, part, ip)) cycle
        ei=part%ekin_initial(ip); ef=part%ekin_final(ip)
        if (ei > 0.0_dp) then
           if (first) then
@@ -112,8 +112,8 @@ contains
     log_emax=log(emax)
     dlog=(log_emax-log_emin)/real(nbins,dp)
     do ip=1,part%np
-    if(.not. part%active(ip) .or. &
-       .not. particle_is_in_domain(cfg, part, ip)) cycle
+   ! if(.not. part%active(ip) .or. &
+   !    .not. particle_is_in_domain(cfg, part, ip)) cycle
        ei=part%ekin_initial(ip); ef=part%ekin_final(ip)
        if (ei > 0.0_dp) then
           ibin=int((log(ei)-log_emin)/dlog)+1
@@ -195,7 +195,7 @@ contains
       type(grid_t), intent(in)       :: grid
       integer, intent(in)            :: unit, istep
       real(dp), intent(in)           :: time
-      type(particles_t), intent(in)  :: part
+      type(particles_t), intent(inout) :: part
 
       integer                        :: ip, idx
       real(dp)                       :: epar, eperp, ekin, edrift
@@ -206,20 +206,21 @@ contains
       if (cfg%trajectory_nids > 0) then
          do ip = 1, cfg%trajectory_nids 
             idx = cfg%trajectory_ids(ip)
-            if (idx >= 1 .and. idx <= part%np .and. part%active(idx)) then
+            if (idx >= 1 .and. idx <= part%np) then
                call cic_sample_fields(grid, part%x(idx), part%y(idx), part%z(idx), fs, inside)
-               if (.not. inside) cycle
-
-               ! 1. Componente paralela y perpendicular
-               epar  = 0.5_dp * cfg%m_particle * part%vpar(idx)**2
-               eperp = part%mu(idx) * fs%bmag
-               ekin  = epar + eperp
-
-               ! 2. Componente opcional de energía de derivas espaciales (para diagnóstico)
-               call guiding_center_rhs(cfg, part%x(idx), part%y(idx), part%z(idx), &
-                                       part%vpar(idx), part%mu(idx), fs, &
-                                       dxdt, dydt, dzdt, dvpardt)
-               edrift = 0.5_dp * cfg%m_particle * (dxdt**2 + dydt**2 + dzdt**2) - epar
+               if (part%active(idx) .and. inside) then
+                  epar  = 0.5_dp * cfg%m_particle * part%vpar(idx)**2
+                  eperp = part%mu(idx) * fs%bmag
+                  ekin  = epar + eperp
+                  call guiding_center_rhs(cfg, part%x(idx), part%y(idx), part%z(idx), &
+                                          part%vpar(idx), part%mu(idx), fs, &
+                                          dxdt, dydt, dzdt, dvpardt)
+                  edrift = 0.5_dp * cfg%m_particle * (dxdt**2 + dydt**2 + dzdt**2) - epar
+                  part%ekin_final(idx) = ekin
+               else
+                  ekin = part%ekin_final(idx)
+                  epar = 0.0_dp; eperp = 0.0_dp; edrift = 0.0_dp
+               end if
 
                write(unit, '(I10, 1X, I8, 1X, 4(ES24.15, 1X))') &
                   idx, istep, time, ekin, epar, eperp, edrift
@@ -227,18 +228,20 @@ contains
          end do
       else
          do idx = 1, min(cfg%trajectory_npart, part%np)
-            if (.not. part%active(idx)) cycle
             call cic_sample_fields(grid, part%x(idx), part%y(idx), part%z(idx), fs, inside)
-            if (.not. inside) cycle
-
-            epar  = 0.5_dp * cfg%m_particle * part%vpar(idx)**2
-            eperp = part%mu(idx) * fs%bmag
-            ekin  = epar + eperp
-
-            call guiding_center_rhs(cfg, part%x(idx), part%y(idx), part%z(idx), &
-                                    part%vpar(idx), part%mu(idx), fs, &
-                                    dxdt, dydt, dzdt, dvpardt)
-            edrift = 0.5_dp * cfg%m_particle * (dxdt**2 + dydt**2 + dzdt**2) - epar
+            if (part%active(idx) .and. inside) then
+               epar  = 0.5_dp * cfg%m_particle * part%vpar(idx)**2
+               eperp = part%mu(idx) * fs%bmag
+               ekin  = epar + eperp
+               call guiding_center_rhs(cfg, part%x(idx), part%y(idx), part%z(idx), &
+                                       part%vpar(idx), part%mu(idx), fs, &
+                                       dxdt, dydt, dzdt, dvpardt)
+               edrift = 0.5_dp * cfg%m_particle * (dxdt**2 + dydt**2 + dzdt**2) - epar
+               part%ekin_final(idx) = ekin
+            else
+               ekin = part%ekin_final(idx)
+               epar = 0.0_dp; eperp = 0.0_dp; edrift = 0.0_dp
+            end if
 
             write(unit, '(I10, 1X, I8, 1X, 4(ES24.15, 1X))') &
                idx, istep, time, ekin, epar, eperp, edrift

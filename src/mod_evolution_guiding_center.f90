@@ -103,6 +103,7 @@ contains
     call cic_sample_fields(grid,part%x(ip),part%y(ip),part%z(ip),fs,inside)
 
     if (.not. inside) then; part%active(ip)=.false.; return; end if
+   part%ekin_final(ip)=0.5_dp*cfg%m_particle*part%vpar(ip)**2 + part%mu(ip)*fs%bmag
     call guiding_center_rhs(cfg,part%x(ip),part%y(ip),part%z(ip),part%vpar(ip),part%mu(ip),fs,kx1,ky1,kz1,kv1)
 
     ! first step of RK2

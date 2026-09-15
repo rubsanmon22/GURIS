@@ -28,11 +28,11 @@ subroutine compute_energies(cfg,grid,part,initial)
 
     do ip=1,part%np
        if (.not. part%active(ip)) then
-          ekin=-1.0_dp
+          ekin=part%ekin_final(ip)
        else
           call cic_sample_fields(grid,part%x(ip),part%y(ip),part%z(ip),fs,inside)
           if (.not. inside) then
-             ekin=-1.0_dp
+             ekin=part%ekin_final(ip)
           else
             ! llamo las variables necesarias para el cálculo
             call guiding_center_rhs(cfg, part%x(ip), part%y(ip), part%z(ip), part%vpar(ip), part%mu(ip), fs, dxdt, dydt, dzdt, dvpardt)
@@ -43,6 +43,7 @@ subroutine compute_energies(cfg,grid,part,initial)
        end if
        if (initial) then
           part%ekin_initial(ip)=ekin
+          part%ekin_final(ip)=ekin
        else
           part%ekin_final(ip)=ekin
        end if

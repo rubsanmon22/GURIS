@@ -64,17 +64,17 @@
 
   ! Particulas.
   npart       = 1000000
-  nsteps      = 1500
+  nsteps      = 1600
   dt          = 1.0d-3
   temperature = 0.8d6 !1773.0d0 
 
   ! 1 = todo el dominio; 2 = cilindro.
-  particle_position_mode   = 1
+  particle_position_mode   = 2
 
   ! Distribucion termica dentro de un cilindro con eje z.
-  particle_cylinder_radius =  1.98d6
-  particle_cylinder_zmin   =  0.04901961
-  particle_cylinder_zmax   =  199.951d6
+  particle_cylinder_radius =  1.0d6
+  particle_cylinder_zmin   =  5.049e6!0.04901961
+  particle_cylinder_zmax   =  194.951e6!199.951
 
   ! Info general de las partículas
   q_particle  = -1.602d-19
@@ -106,10 +106,10 @@
   exb_factor = 1.0d0
 
   ! boundary_condition = "periodic" o "remove"
-  boundary_condition = "periodic"
+  boundary_condition = "remove"
 
   output_dir    = "output"
-  output_prefix = "uniform_distro_correc_periodic"
+  output_prefix = "uniform_cilinder_loop"
   nbins_energy  = 100
 
   random_seed = 12345
