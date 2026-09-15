@@ -14,6 +14,49 @@ module mod_diagnostics
 
   implicit none
 contains
+
+   subroutine compute_final_speeds(cfg,grid,part)
+      type(config_t), intent(in) :: cfg
+      type(grid_t), intent(in) :: grid
+      type(particles_t), intent(inout) :: part
+      integer :: ip
+      real(dp) :: dxdt, dydt, dzdt, dvpardt
+      type(field_sample_t) :: fs
+      logical :: inside
+
+      do ip=1,part%np
+          if (.not. part%active(ip)) cycle
+          call cic_sample_fields(grid,part%x(ip),part%y(ip),part%z(ip),fs,inside)
+          if (.not. inside) cycle
+          call guiding_center_rhs(cfg,part%x(ip),part%y(ip),part%z(ip),part%vpar(ip),part%mu(ip), &
+                                              fs,dxdt,dydt,dzdt,dvpardt)
+          part%speed_final(ip)=sqrt(dxdt**2+dydt**2+dzdt**2)
+      end do
+   end subroutine compute_final_speeds
+
+   subroutine report_superluminal_particles(part)
+      type(particles_t), intent(in) :: part
+      integer :: ip, nsuperluminal, nsuperluminal_active, nsuperluminal_inactive
+      real(dp), parameter :: c_light=2.99792458e8_dp
+
+      nsuperluminal=0
+      nsuperluminal_active=0
+      nsuperluminal_inactive=0
+      do ip=1,part%np
+         if (part%speed_final(ip) > c_light) then
+            nsuperluminal=nsuperluminal+1
+            if (part%active(ip)) then
+               nsuperluminal_active=nsuperluminal_active+1
+            else
+               nsuperluminal_inactive=nsuperluminal_inactive+1
+            end if
+         end if
+      end do
+
+      write(*,*) 'Superluminal particles: ', nsuperluminal
+      write(*,*) '  Active:   ', nsuperluminal_active
+      write(*,*) '  Inactive: ', nsuperluminal_inactive
+   end subroutine report_superluminal_particles
   
 subroutine compute_energies(cfg,grid,part,initial)
     type(config_t), intent(in) :: cfg

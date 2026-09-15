@@ -18,6 +18,7 @@ module mod_particles
      real(dp), allocatable  :: x(:), y(:), z(:)
      real(dp), allocatable  :: vpar(:), mu(:)
      real(dp), allocatable  :: ekin_initial(:), ekin_final(:)
+    real(dp), allocatable  :: speed_final(:)
      logical, allocatable   :: active(:)
   end type particles_t
 
@@ -28,8 +29,8 @@ contains
     integer, intent(in)               :: np
     part%np=np
     allocate(part%x(np), part%y(np), part%z(np), part%vpar(np), part%mu(np))
-    allocate(part%ekin_initial(np), part%ekin_final(np), part%active(np))
-    part%ekin_initial=0.0_dp; part%ekin_final=0.0_dp; part%active=.true.
+    allocate(part%ekin_initial(np), part%ekin_final(np), part%speed_final(np), part%active(np))
+    part%ekin_initial=0.0_dp; part%ekin_final=0.0_dp; part%speed_final=0.0_dp; part%active=.true.
   end subroutine allocate_particles
 
   subroutine initialize_particles(cfg,grid,part)

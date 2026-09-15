@@ -38,6 +38,7 @@ contains
     call write_particle_table(cfg,part)
     call write_energy_table(cfg,part)
     call write_energy_histogram(cfg,part)
+   call write_velocity_table(cfg,part)
   end subroutine write_outputs
 
   subroutine write_particle_table(cfg,part)
@@ -71,6 +72,23 @@ contains
     end do
     close(unit)
   end subroutine write_energy_table
+
+   subroutine write_velocity_table(cfg,part)
+      type(config_t), intent(in) :: cfg
+      type(particles_t), intent(in) :: part
+      character(len=1024) :: filename
+      integer :: unit, ip
+      real(dp), parameter :: c_light=2.99792458e8_dp
+
+      filename=trim(cfg%output_dir)//'/'//trim(cfg%output_prefix)//'_velocity_final.dat'
+      open(newunit=unit,file=trim(filename),status='replace',action='write')
+      write(unit,'(A)') '# id speed_final speed_over_c superluminal active'
+      do ip=1,part%np
+          write(unit,'(I10,1X,2(ES24.15,1X),L1,1X,L1)') ip,part%speed_final(ip), &
+                  part%speed_final(ip)/c_light,part%speed_final(ip)>c_light,part%active(ip)
+      end do
+      close(unit)
+   end subroutine write_velocity_table
 
   subroutine write_energy_histogram(cfg,part)
     type(config_t), intent(in) :: cfg

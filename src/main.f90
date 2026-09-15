@@ -75,6 +75,7 @@ program gc_particles
 
   write(*,*) 'Computing initial energies...'
   call compute_energies(cfg, grid, part, initial=.true.)
+   call compute_final_speeds(cfg, grid, part)
 
   write(*,*) 'Evolving particles...'
   progress_stride=max(1,cfg%nsteps/10)
@@ -135,6 +136,8 @@ program gc_particles
 
   write(*,*) 'Computing final energies...'
   call compute_energies(cfg, grid, part, initial=.false.)
+   call compute_final_speeds(cfg, grid, part)
+   call report_superluminal_particles(part)
 
   write(*,*) 'Writing outputs...'
   call write_outputs(cfg, part)

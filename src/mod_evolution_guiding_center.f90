@@ -119,6 +119,7 @@ contains
 
     if (.not. inside) then; part%active(ip)=.false.; return; end if
     call guiding_center_rhs(cfg,xm,ym,zm,vpm,part%mu(ip),fs,kx2,ky2,kz2,kv2)
+   part%speed_final(ip)=sqrt(kx2**2+ky2**2+kz2**2)
 
     ! last step of RK2
     part%x(ip)=part%x(ip)+cfg%dt*kx2

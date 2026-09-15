@@ -63,13 +63,13 @@
   loop_azimuthal_factor_2 = -1.0d0
 
   ! Particulas.
-  npart       = 1000000
+  npart       = 100000
   nsteps      = 1600
   dt          = 1.0d-3
   temperature = 0.8d6 !1773.0d0 
 
   ! 1 = todo el dominio; 2 = cilindro.
-  particle_position_mode   = 2
+  particle_position_mode   = 1
 
   ! Distribucion termica dentro de un cilindro con eje z.
   particle_cylinder_radius =  1.0d6
