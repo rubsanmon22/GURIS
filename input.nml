@@ -10,10 +10,24 @@
   ! field_file   = "fields/loop.txt" ! Lee campo de loop a t=0 de Sierya et al. 2014
 
   ! Grilla cartesiana uniforme.
+!  nx = 41
+!  ny = 41
+!  nz = 161
+!!!!!!!!!
   nx = 100
   ny = 100
   nz = 474
+  
 
+!Sierya Loop
+!  xmin = -1.0e6
+!  xmax =  1.0e6
+!  ymin = -1.0e6
+!  ymax =  1.0e6
+!  zmin =  -1.0e7
+!  zmax =  1.0e7
+
+!CORONAL LOOP KARAMPELAS
 !  Coronal Loop
   xmin = -1.98d6
   xmax =  1.98d6
@@ -49,32 +63,32 @@
   ! Parámetro de loop
   B0_loop = 4.0d-3
   L0 = 1.0d6
-  E0_loop = 2.0d-2
+  E0_loop = 1.0d-2
   electric_loop = .true.
 
 
   ! Regiones azimutales en unidades de L0: [zmin,zmax].
   ! Los factores +1 y -1 producen campos antiparalelos.
-  loop_azimuthal_zmin_1 = -3.5d0
-  loop_azimuthal_zmax_1 = -1.25d0
-  loop_azimuthal_zmin_2 =  1.25d0
-  loop_azimuthal_zmax_2 =  3.5d0
+  loop_azimuthal_zmin_1 = -3.5
+  loop_azimuthal_zmax_1 = -1.25
+  loop_azimuthal_zmin_2 =  1.25
+  loop_azimuthal_zmax_2 =  3.5
   loop_azimuthal_factor_1 =  1.0d0
   loop_azimuthal_factor_2 = -1.0d0
 
   ! Particulas.
   npart       = 100000
-  nsteps      = 1600
-  dt          = 1.0d-3
+  nsteps      = 6600
+  dt          = 1.0d-4
   temperature = 0.8d6 !1773.0d0 
 
   ! 1 = todo el dominio; 2 = cilindro.
-  particle_position_mode   = 1
+  particle_position_mode   = 2
 
   ! Distribucion termica dentro de un cilindro con eje z.
-  particle_cylinder_radius =  1.0d6
-  particle_cylinder_zmin   =  5.049e6!0.04901961
-  particle_cylinder_zmax   =  194.951e6!199.951
+  particle_cylinder_radius =   !0.7d6 1.0d6
+  particle_cylinder_zmin   =   !0.5e5 5.049e6!0.04901961
+  particle_cylinder_zmax   =   !-0.5e5 194.951e6!199.951
 
   ! Info general de las partículas
   q_particle  = -1.602d-19
@@ -109,7 +123,7 @@
   boundary_condition = "remove"
 
   output_dir    = "output"
-  output_prefix = "uniform_cilinder_loop"
+  output_prefix = "gc_txt"
   nbins_energy  = 100
 
   random_seed = 12345
