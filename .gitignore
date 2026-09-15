@@ -44,6 +44,9 @@ build/
 Build/
 build-*/
 
+# Simulation outputs
+output/
+
 # CMake generated files
 CMakeFiles/
 CMakeCache.txt
