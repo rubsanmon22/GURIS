@@ -39,8 +39,10 @@ contains
     type(particles_t), intent(inout)  :: part
     integer                           :: ip
     real(dp)                          :: sigma_v, rx, ry, rz, vperp1, vperp2, vperp2_tot, eps
-    real(dp)                          :: cylinder_radius, cylinder_zmin, cylinder_zmax
-    real(dp)                          :: cylinder_cx, cylinder_cy, theta, radial_distance
+    real(dp)                          :: cylinder_radius = 0.0_dp
+    real(dp)                          :: cylinder_zmin = 0.0_dp, cylinder_zmax = 0.0_dp
+    real(dp)                          :: cylinder_cx = 0.0_dp, cylinder_cy = 0.0_dp
+    real(dp)                          :: theta = 0.0_dp, radial_distance = 0.0_dp
     type(field_sample_t)              :: fs
     logical                           :: inside
 
@@ -54,24 +56,27 @@ contains
     sigma_v = sqrt(2.0_dp*cfg%kb*cfg%temperature/cfg%m_particle)
     eps = 1.0e-12_dp
 
-     ! Cilindro de inyección: eje z y densidad uniforme en su sección circular.
-     cylinder_cx = 0.5_dp*(cfg%xmin + cfg%xmax)
-     cylinder_cy = 0.5_dp*(cfg%ymin + cfg%ymax)
-     cylinder_radius = cfg%particle_cylinder_radius
-     cylinder_zmin = cfg%particle_cylinder_zmin
-     cylinder_zmax = cfg%particle_cylinder_zmax
+     ! Los parámetros del cilindro sólo se necesitan para una distribución
+     ! cilíndrica. Los modos determinista y cartesiano no deben validarlos.
+     if (cfg%npart > 1 .and. cfg%particle_position_mode == 2) then
+       cylinder_cx = 0.5_dp*(cfg%xmin + cfg%xmax)
+       cylinder_cy = 0.5_dp*(cfg%ymin + cfg%ymax)
+       cylinder_radius = cfg%particle_cylinder_radius
+       cylinder_zmin = cfg%particle_cylinder_zmin
+       cylinder_zmax = cfg%particle_cylinder_zmax
 
-     if (cylinder_zmax <= cylinder_zmin) then
-       cylinder_zmin = cfg%zmin
-       cylinder_zmax = cfg%zmax
-     end if
-     if (cylinder_radius <= 0.0_dp .or. cylinder_radius > &
-        0.5_dp*min(cfg%xmax-cfg%xmin, cfg%ymax-cfg%ymin)) then
-       stop "ERROR: invalid particle cylinder radius"
-     end if
-     if (cylinder_zmin < cfg%zmin .or. cylinder_zmax > cfg%zmax .or. &
-        cylinder_zmax <= cylinder_zmin) then
-       stop "ERROR: invalid particle cylinder z limits"
+       if (cylinder_zmax <= cylinder_zmin) then
+         cylinder_zmin = cfg%zmin
+         cylinder_zmax = cfg%zmax
+       end if
+       if (cylinder_radius <= 0.0_dp .or. cylinder_radius > &
+          0.5_dp*min(cfg%xmax-cfg%xmin, cfg%ymax-cfg%ymin)) then
+         stop "ERROR: invalid particle cylinder radius"
+       end if
+       if (cylinder_zmin < cfg%zmin .or. cylinder_zmax > cfg%zmax .or. &
+          cylinder_zmax <= cylinder_zmin) then
+         stop "ERROR: invalid particle cylinder z limits"
+       end if
      end if
     
     ! MAIN LOOP DE PARTÍCULAS
@@ -86,7 +91,7 @@ contains
 
         if (trim(cfg%field_source) == "dipole") then
         ! Inyectamos el protón en el plano ecuatorial a 4 Radios Terrestres (en metros)
-        part%x(ip) = 0.03_dp
+        part%x(ip) = 4.0_dp*cfg%dipole_rT
         part%y(ip) = 0.0_dp
         part%z(ip) = 0.0_dp
         else
