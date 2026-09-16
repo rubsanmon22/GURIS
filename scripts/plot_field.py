@@ -1,19 +1,29 @@
 import argparse
+import io
 from pathlib import Path
 import matplotlib.colors as mcolors
 import matplotlib.pyplot as plt
+from matplotlib.patches import Circle, Rectangle
 import numpy as np
 
 R_T = 6.378e6
-B_STREAM_COLOR = "#60758a"
-E_STREAM_COLOR = "#7ea6b8"
+B_STREAM_COLOR = "#FF6600"
+E_STREAM_COLOR = "#128BA8"
+INJECTION_COLOR = "red"
 
 
-def select_plot_field(Bmag, Emag, show_magnetic, show_electric):
-    if show_magnetic:
-        return Bmag, "GnBu", r"$|B|\ [T]$"
-    if show_electric:
-        return Emag, "PuBu", r"$|E|\ [T]$"
+def select_plot_field(Bx, By, Bz, Bmag, Ex, Ey, Ez, Emag, background_field, magnetic_quantity):
+    if background_field == "B":
+        magnetic_values = {
+            "magnitude": (Bmag, r"$|B|\ [T]$"),
+            "x": (Bx, r"$B_x\ [T]$"),
+            "y": (By, r"$B_y\ [T]$"),
+            "z": (Bz, r"$B_z\ [T]$"),
+        }
+        values, label = magnetic_values[magnetic_quantity]
+        return values, "Oranges" if magnetic_quantity == "magnitude" else "RdBu_r", label
+    if background_field == "E":
+        return Emag, "Blues", r"$|E|\ [V\ m^{-1}]$"
     return None, None, None
 
 
@@ -57,21 +67,24 @@ def resolve_field_path(path_arg):
 
 
 def load_fields(data_file: Path):
-    # El formato original de Fortran puede romper notacion cientifica con salto de linea:
-    # "E-\n26" o "E+\n26".
+    # El formato original de Fortran puede escribir exponentes extremos sin
+    # la E, por ejemplo "3.72-317". Tambien aceptamos exponentes D/d.
+    import re
+
     raw_text = data_file.read_text(encoding="utf-8")
-    clean_text = []
-    for line in raw_text.splitlines():
-        stripped = line.strip()
-        if not stripped or stripped.startswith("#") or stripped.startswith("!"):
-            continue
-        clean_text.append(stripped)
+    data_lines = [
+        line for line in raw_text.splitlines()
+        if line.strip() and not line.lstrip().startswith(("#", "!"))
+    ]
+    joined = "\n".join(data_lines)
+    joined = joined.replace("D", "E").replace("d", "e")
+    joined = re.sub(
+        r"(?P<mantissa>(?:\d+\.\d*|\d+|\.\d+))(?P<exponent>[+-]\d{3})(?=\s|$)",
+        r"\g<mantissa>E\g<exponent>",
+        joined,
+    )
 
-    joined = "\n".join(clean_text)
-    joined = joined.replace("E-\n", "E-").replace("E+\n", "E+")
-    joined = joined.replace("D-\n", "D-").replace("D+\n", "D+")
-
-    data = np.fromstring(joined, sep=" ")
+    data = np.loadtxt(io.StringIO(joined))
     if data.size == 0:
         raise ValueError(f"No se leyeron datos numericos en {data_file}")
 
@@ -105,7 +118,11 @@ def extract_field_components(data):
     raise ValueError(f"Formato no soportado: {data.shape[1]} columnas.")
 
 
-def choose_norm(values):
+def choose_norm(values, signed=False):
+    if signed:
+        limit = float(np.nanmax(np.abs(values)))
+        limit = max(limit, np.finfo(float).eps)
+        return mcolors.TwoSlopeNorm(vcenter=0.0, vmin=-limit, vmax=limit)
     positive = values[values > 0]
     if positive.size > 0:
         vmax = float(np.nanmax(values))
@@ -121,7 +138,60 @@ def nearest_index(coords, target):
     return int(np.argmin(np.abs(coords - target)))
 
 
-def plot_slice_xy(ax, X_RT, Y_RT, Bx, By, Bz, Ex, Ey, Ez, Bmag, Emag, iz, z_cut, unit_label, show_earth, show_magnetic, show_electric):
+def add_injection_region(
+    ax,
+    plane,
+    x_coords,
+    y_coords,
+    z_coords,
+    scale,
+    radius,
+    zmin,
+    zmax,
+):
+    """Dibuja la región cilíndrica usada para inicializar partículas."""
+    x_center = 0.5 * (np.min(x_coords) + np.max(x_coords)) / scale
+    y_center = 0.5 * (np.min(y_coords) + np.max(y_coords)) / scale
+    radius_display = radius / scale
+    zmin_display = zmin / scale
+    zmax_display = zmax / scale
+    region_artist = None
+
+    if plane == "xy":
+        z_cut = float(np.asarray(z_coords))
+        if zmin <= z_cut <= zmax:
+            region_artist = Circle(
+                    (x_center, y_center), radius_display,
+                    fill=False, edgecolor=INJECTION_COLOR,
+                    linewidth=1.0, linestyle="--",
+                    label="Región de inicialización",
+                )
+            ax.add_patch(
+                region_artist
+            )
+    elif plane == "xz":
+        region_artist = Rectangle(
+                (zmin_display, x_center - radius_display),
+                zmax_display - zmin_display, 2.0 * radius_display,
+                fill=False, edgecolor=INJECTION_COLOR,
+                linewidth=1.0, linestyle="--",
+                label="Región de inicialización",
+            )
+        ax.add_patch(region_artist)
+    elif plane == "yz":
+        region_artist = Rectangle(
+                (y_center - radius_display, zmin_display),
+                2.0 * radius_display, zmax_display - zmin_display,
+                fill=False, edgecolor=INJECTION_COLOR,
+                linewidth=1.0, linestyle="--",
+                label="Región de inicialización",
+            )
+        ax.add_patch(region_artist)
+    if region_artist is not None:
+        ax.legend(loc="best")
+
+
+def plot_slice_xy(ax, X_RT, Y_RT, Bx, By, Bz, Ex, Ey, Ez, Bmag, Emag, iz, z_cut, unit_label, show_earth, show_magnetic, show_electric, magnetic_quantity, background_field):
     x = X_RT[iz, 0, :]
     y = Y_RT[iz, :, 0]
     bmag = Bmag[iz, :, :]
@@ -130,10 +200,13 @@ def plot_slice_xy(ax, X_RT, Y_RT, Bx, By, Bz, Ex, Ey, Ez, Bmag, Emag, iz, z_cut,
     ex = Ex[iz, :, :]
     ey = Ey[iz, :, :]
 
-    field, cmap, field_label = select_plot_field(bmag, Emag[iz, :, :], show_magnetic, show_electric)
+    field, cmap, field_label = select_plot_field(bx, by, Bz[iz, :, :], bmag, ex, ey, Ez[iz, :, :], Emag[iz, :, :], background_field, magnetic_quantity)
     mesh = None
     if field is not None:
-        mesh = ax.pcolormesh(x, y, field, shading="auto", cmap=cmap, norm=choose_norm(field))
+        mesh = ax.pcolormesh(
+            x, y, field, shading="auto", cmap=cmap,
+            norm=choose_norm(field, signed=background_field == "B" and magnetic_quantity != "magnitude"),
+        )
     if show_magnetic:
         ax.streamplot(x, y, bx, by, color=B_STREAM_COLOR, density=0.32, linewidth=0.42, arrowsize=0.65)
     if show_electric:
@@ -150,7 +223,7 @@ def plot_slice_xy(ax, X_RT, Y_RT, Bx, By, Bz, Ex, Ey, Ez, Bmag, Emag, iz, z_cut,
     return mesh, field_label
 
 
-def plot_slice_xz(ax, X_RT, Z_RT, Bx, By, Bz, Ex, Ey, Ez, Bmag, Emag, iy, y_cut, unit_label, show_earth, show_magnetic, show_electric):
+def plot_slice_xz(ax, X_RT, Z_RT, Bx, By, Bz, Ex, Ey, Ez, Bmag, Emag, iy, y_cut, unit_label, show_earth, show_magnetic, show_electric, magnetic_quantity, background_field):
     x = X_RT[0, iy, :]
     z = Z_RT[:, iy, 0]
     bmag = Bmag[:, iy, :]
@@ -159,27 +232,30 @@ def plot_slice_xz(ax, X_RT, Z_RT, Bx, By, Bz, Ex, Ey, Ez, Bmag, Emag, iy, y_cut,
     ex = Ex[:, iy, :]
     ez = Ez[:, iy, :]
 
-    field, cmap, field_label = select_plot_field(bmag, Emag[:, iy, :], show_magnetic, show_electric)
+    field, cmap, field_label = select_plot_field(bx, By[:, iy, :], bz, bmag, ex, Ey[:, iy, :], ez, Emag[:, iy, :], background_field, magnetic_quantity)
     mesh = None
     if field is not None:
-        mesh = ax.pcolormesh(x, z, field, shading="auto", cmap=cmap, norm=choose_norm(field))
+        mesh = ax.pcolormesh(
+            z, x, field.T, shading="auto", cmap=cmap,
+            norm=choose_norm(field, signed=background_field == "B" and magnetic_quantity != "magnitude"),
+        )
     if show_magnetic:
-        ax.streamplot(x, z, bx, bz, color=B_STREAM_COLOR, density=0.32, linewidth=0.42, arrowsize=0.65)
+        ax.streamplot(z, x, bz.T, bx.T, color=B_STREAM_COLOR, density=0.32, linewidth=0.42, arrowsize=0.65)
     if show_electric:
-        ax.streamplot(x, z, ex, ez, color=E_STREAM_COLOR, density=0.55, linewidth=0.48, arrowsize=0.7)
+        ax.streamplot(z, x, ez.T, ex.T, color=E_STREAM_COLOR, density=0.55, linewidth=0.48, arrowsize=0.7)
 
     if show_earth:
         earth = plt.Circle((0.0, 0.0), 1.0, color="gray", alpha=0.65)
         ax.add_patch(earth)
     ax.set_aspect("equal")
-    ax.set_xlabel(rf"$X\ [{unit_label}]$")
-    ax.set_ylabel(rf"$Z\ [{unit_label}]$")
-    ax.set_title(f"Corte XZ (y={y_cut:.2f} {unit_label}) — {visible_fields_label(show_magnetic, show_electric)}")
+    ax.set_xlabel(rf"$Z\ [{unit_label}]$")
+    ax.set_ylabel(rf"$X\ [{unit_label}]$")
+    ax.set_title(f"Corte ZX: z horizontal, x vertical (y={y_cut:.2f} {unit_label}) — {visible_fields_label(show_magnetic, show_electric)}")
     ax.grid(True, linestyle=":", alpha=0.45)
     return mesh, field_label
 
 
-def plot_slice_yz(ax, Y_RT, Z_RT, Bx, By, Bz, Ex, Ey, Ez, Bmag, Emag, ix, x_cut, unit_label, show_earth, show_magnetic, show_electric):
+def plot_slice_yz(ax, Y_RT, Z_RT, Bx, By, Bz, Ex, Ey, Ez, Bmag, Emag, ix, x_cut, unit_label, show_earth, show_magnetic, show_electric, magnetic_quantity, background_field):
     y = Y_RT[0, :, ix]
     z = Z_RT[:, 0, ix]
     bmag = Bmag[:, :, ix]
@@ -188,10 +264,13 @@ def plot_slice_yz(ax, Y_RT, Z_RT, Bx, By, Bz, Ex, Ey, Ez, Bmag, Emag, ix, x_cut,
     ey = Ey[:, :, ix]
     ez = Ez[:, :, ix]
 
-    field, cmap, field_label = select_plot_field(bmag, Emag[:, :, ix], show_magnetic, show_electric)
+    field, cmap, field_label = select_plot_field(Bx[:, :, ix], by, bz, bmag, Ex[:, :, ix], ey, ez, Emag[:, :, ix], background_field, magnetic_quantity)
     mesh = None
     if field is not None:
-        mesh = ax.pcolormesh(y, z, field, shading="auto", cmap=cmap, norm=choose_norm(field))
+        mesh = ax.pcolormesh(
+            y, z, field, shading="auto", cmap=cmap,
+            norm=choose_norm(field, signed=background_field == "B" and magnetic_quantity != "magnitude"),
+        )
     if show_magnetic:
         ax.streamplot(y, z, by, bz, color=B_STREAM_COLOR, density=0.32, linewidth=0.42, arrowsize=0.65)
     if show_electric:
@@ -209,7 +288,7 @@ def plot_slice_yz(ax, Y_RT, Z_RT, Bx, By, Bz, Ex, Ey, Ez, Bmag, Emag, ix, x_cut,
 
 
 def plot_3d_quiver(X_RT, Y_RT, Z_RT, Bx, By, Bz, Ex, Ey, Ez, Bmag, Emag, step, show_earth, show_magnetic, show_electric):
-    fig = plt.figure(figsize=(10, 8))
+    fig = plt.figure(figsize=(13, 7))
     ax = fig.add_subplot(111, projection="3d")
 
     Xs = X_RT[::step, ::step, ::step]
@@ -267,13 +346,19 @@ def plot_3d_quiver(X_RT, Y_RT, Z_RT, Bx, By, Bz, Ex, Ey, Ez, Bmag, Emag, step, s
     ax.set_box_aspect((1, 1, 1))
 
     if show_magnetic:
-        mappable_b = plt.cm.ScalarMappable(norm=c_norm_b, cmap="GnBu")
+        mappable_b = plt.cm.ScalarMappable(norm=c_norm_b, cmap="Oranges")
         mappable_b.set_array([])
-        fig.colorbar(mappable_b, ax=ax, pad=0.08, shrink=0.7, label=r"$|B|\ [T]$")
+        fig.colorbar(
+            mappable_b, ax=ax, orientation="horizontal", location="bottom",
+            pad=0.12, shrink=0.7, aspect=40, label=r"$|B|\ [T]$",
+        )
     if show_electric:
-        mappable_e = plt.cm.ScalarMappable(norm=c_norm_e, cmap="PuBu")
+        mappable_e = plt.cm.ScalarMappable(norm=c_norm_e, cmap="Blues")
         mappable_e.set_array([])
-        fig.colorbar(mappable_e, ax=ax, pad=0.12, shrink=0.75, label=r"$|E|\ [T]$")
+        fig.colorbar(
+            mappable_e, ax=ax, orientation="horizontal", location="bottom",
+            pad=0.24, shrink=0.75, aspect=40, label=r"$|E|\ [T]$",
+        )
     fig.tight_layout()
 
 
@@ -290,6 +375,27 @@ def main():
     parser.add_argument("--coord", type=float, default=None, help="Coordenada del corte en la escala elegida")
     parser.add_argument("--scale", type=float, default=R_T, help="Escala para mostrar coordenadas. Ej: 6.378e6 para R_T, 1e6 para megametros.")
     parser.add_argument("--unit-label", default=r"$R_T$", help="Etiqueta de la unidad en los ejes. Ej: '$Mm$' o '$R_T$'.")
+    parser.add_argument(
+        "--magnetic-quantity",
+        choices=["magnitude", "x", "y", "z"],
+        default="magnitude",
+        help="Fondo magnético: magnitud |B| o componente Bx, By, Bz.",
+    )
+    parser.add_argument(
+        "--background-field",
+        choices=["B", "E", "none"],
+        default="B",
+        help="Campo del mapa de fondo: B, E o ninguno (por defecto: B).",
+    )
+    parser.add_argument(
+        "--show-injection-region",
+        action=argparse.BooleanOptionalAction,
+        default=True,
+        help="Muestra la región cilíndrica de inicialización (por defecto: sí).",
+    )
+    parser.add_argument("--injection-radius", type=float, default=0.7e6, help="Radio de inyección en metros.")
+    parser.add_argument("--injection-zmin", type=float, default=-0.5e5, help="Límite z mínimo de inyección en metros.")
+    parser.add_argument("--injection-zmax", type=float, default=0.5e5, help="Límite z máximo de inyección en metros.")
     parser.add_argument("--no-earth", action="store_true", help="No dibuja la esfera terrestre de referencia.")
     parser.add_argument("--step3d", type=int, default=3, help="Submuestreo de la grilla para quiver 3D")
     parser.add_argument("--magnetic-field", action=argparse.BooleanOptionalAction, default=True, help="Muestra u oculta el campo magnetico (por defecto: si).")
@@ -348,45 +454,66 @@ def main():
             iz = nearest_index(Z_display[:, 0, 0], args.coord)
         else:
             iz = Nz // 2 if args.index is None else np.clip(args.index, 0, Nz - 1)
-        fig, ax = plt.subplots(figsize=(8, 7))
-        mesh, label = plot_slice_xy(ax, X_display, Y_display, Bx, By, Bz, Ex, Ey, Ez, Bmag, Emag, iz, Z_display[iz, 0, 0], args.unit_label, not args.no_earth, args.magnetic_field, args.electric_field)
+        fig, ax = plt.subplots(figsize=(12, 6))
+        mesh, label = plot_slice_xy(ax, X_display, Y_display, Bx, By, Bz, Ex, Ey, Ez, Bmag, Emag, iz, Z_display[iz, 0, 0], args.unit_label, not args.no_earth, args.magnetic_field, args.electric_field, args.magnetic_quantity, args.background_field)
+        if args.show_injection_region:
+            add_injection_region(ax, "xy", x_coords, y_coords, z_raw[iz], args.scale, args.injection_radius, args.injection_zmin, args.injection_zmax)
         if mesh is not None:
-            fig.colorbar(mesh, ax=ax, label=label)
+            fig.colorbar(
+                mesh, ax=ax, orientation="horizontal", location="bottom",
+                pad=0.14, aspect=45, label=label,
+            )
 
     elif args.plane == "xz":
         if args.coord is not None:
             iy = nearest_index(Y_display[0, :, 0], args.coord)
         else:
             iy = Ny // 2 if args.index is None else np.clip(args.index, 0, Ny - 1)
-        fig, ax = plt.subplots(figsize=(8, 7))
-        mesh, label = plot_slice_xz(ax, X_display, Z_display, Bx, By, Bz, Ex, Ey, Ez, Bmag, Emag, iy, Y_display[0, iy, 0], args.unit_label, not args.no_earth, args.magnetic_field, args.electric_field)
+        fig, ax = plt.subplots(figsize=(12, 6))
+        mesh, label = plot_slice_xz(ax, X_display, Z_display, Bx, By, Bz, Ex, Ey, Ez, Bmag, Emag, iy, Y_display[0, iy, 0], args.unit_label, not args.no_earth, args.magnetic_field, args.electric_field, args.magnetic_quantity, args.background_field)
+        if args.show_injection_region:
+            add_injection_region(ax, "xz", x_coords, y_coords, z_coords, args.scale, args.injection_radius, args.injection_zmin, args.injection_zmax)
         if mesh is not None:
-            fig.colorbar(mesh, ax=ax, label=label)
+            fig.colorbar(
+                mesh, ax=ax, orientation="horizontal", location="bottom",
+                pad=0.14, aspect=45, label=label,
+            )
 
     elif args.plane == "yz":
         if args.coord is not None:
             ix = nearest_index(X_display[0, 0, :], args.coord)
         else:
             ix = Nx // 2 if args.index is None else np.clip(args.index, 0, Nx - 1)
-        fig, ax = plt.subplots(figsize=(8, 7))
-        mesh, label = plot_slice_yz(ax, Y_display, Z_display, Bx, By, Bz, Ex, Ey, Ez, Bmag, Emag, ix, X_display[0, 0, ix], args.unit_label, not args.no_earth, args.magnetic_field, args.electric_field)
+        fig, ax = plt.subplots(figsize=(12, 6))
+        mesh, label = plot_slice_yz(ax, Y_display, Z_display, Bx, By, Bz, Ex, Ey, Ez, Bmag, Emag, ix, X_display[0, 0, ix], args.unit_label, not args.no_earth, args.magnetic_field, args.electric_field, args.magnetic_quantity, args.background_field)
+        if args.show_injection_region:
+            add_injection_region(ax, "yz", x_coords, y_coords, z_coords, args.scale, args.injection_radius, args.injection_zmin, args.injection_zmax)
         if mesh is not None:
-            fig.colorbar(mesh, ax=ax, label=label)
+            fig.colorbar(
+                mesh, ax=ax, orientation="horizontal", location="bottom",
+                pad=0.14, aspect=45, label=label,
+            )
 
     elif args.plane == "3d":
         step = max(1, args.step3d)
         plot_3d_quiver(X_display, Y_display, Z_display, Bx, By, Bz, Ex, Ey, Ez, Bmag, Emag, step, not args.no_earth, args.magnetic_field, args.electric_field)
 
     else:
-        fig, axes = plt.subplots(1, 3, figsize=(18, 6))
-        mesh_xy, label_xy = plot_slice_xy(axes[0], X_display, Y_display, Bx, By, Bz, Ex, Ey, Ez, Bmag, Emag, Nz // 2, Z_display[Nz // 2, 0, 0], args.unit_label, not args.no_earth, args.magnetic_field, args.electric_field)
-        mesh_xz, label_xz = plot_slice_xz(axes[1], X_display, Z_display, Bx, By, Bz, Ex, Ey, Ez, Bmag, Emag, Ny // 2, Y_display[0, Ny // 2, 0], args.unit_label, not args.no_earth, args.magnetic_field, args.electric_field)
-        mesh_yz, label_yz = plot_slice_yz(axes[2], Y_display, Z_display, Bx, By, Bz, Ex, Ey, Ez, Bmag, Emag, Nx // 2, X_display[0, 0, Nx // 2], args.unit_label, not args.no_earth, args.magnetic_field, args.electric_field)
+        fig, axes = plt.subplots(1, 3, figsize=(24, 6), constrained_layout=True)
+        mesh_xy, label_xy = plot_slice_xy(axes[0], X_display, Y_display, Bx, By, Bz, Ex, Ey, Ez, Bmag, Emag, Nz // 2, Z_display[Nz // 2, 0, 0], args.unit_label, not args.no_earth, args.magnetic_field, args.electric_field, args.magnetic_quantity, args.background_field)
+        mesh_xz, label_xz = plot_slice_xz(axes[1], X_display, Z_display, Bx, By, Bz, Ex, Ey, Ez, Bmag, Emag, Ny // 2, Y_display[0, Ny // 2, 0], args.unit_label, not args.no_earth, args.magnetic_field, args.electric_field, args.magnetic_quantity, args.background_field)
+        mesh_yz, label_yz = plot_slice_yz(axes[2], Y_display, Z_display, Bx, By, Bz, Ex, Ey, Ez, Bmag, Emag, Nx // 2, X_display[0, 0, Nx // 2], args.unit_label, not args.no_earth, args.magnetic_field, args.electric_field, args.magnetic_quantity, args.background_field)
+        if args.show_injection_region:
+            add_injection_region(axes[0], "xy", x_coords, y_coords, z_raw[Nz // 2], args.scale, args.injection_radius, args.injection_zmin, args.injection_zmax)
+            add_injection_region(axes[1], "xz", x_coords, y_coords, z_coords, args.scale, args.injection_radius, args.injection_zmin, args.injection_zmax)
+            add_injection_region(axes[2], "yz", x_coords, y_coords, z_coords, args.scale, args.injection_radius, args.injection_zmin, args.injection_zmax)
         color_mesh = next((mesh for mesh in (mesh_xy, mesh_xz, mesh_yz) if mesh is not None), None)
         color_label = next((label for mesh, label in ((mesh_xy, label_xy), (mesh_xz, label_xz), (mesh_yz, label_yz)) if mesh is not None), None)
         if color_mesh is not None:
-            fig.colorbar(color_mesh, ax=axes, label=color_label, shrink=0.85)
-        plt.tight_layout()
+            fig.colorbar(
+                color_mesh, ax=axes, orientation="horizontal", location="bottom",
+                pad=0.12, shrink=0.85, aspect=55, label=color_label,
+            )
         plot_3d_quiver(X_display, Y_display, Z_display, Bx, By, Bz, Ex, Ey, Ez, Bmag, Emag, max(1, args.step3d), not args.no_earth, args.magnetic_field, args.electric_field)
 
     plt.show()

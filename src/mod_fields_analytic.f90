@@ -178,13 +178,13 @@ contains
           
           ! 2. Calculamos el perfil gaussiano en función de rho
           !Sin perfil radial
-          !radial_profile = 1.0_dp
+          radial_profile = 1.0_dp
           !Perfil Gaussiano
-          radial_profile = exp( -(rho / r_c)**2 )
-          ! Nuevo perfil para forzar una ley de potencias con índice delta = 4
+          !radial_profile = exp( -(rho / r_c)**2 )
+          !Nuevo perfil para forzar una ley de potencias con índice delta = 4
           !radial_profile = (1.0_dp + (rho / r_c)**2)**(-1.0_dp / 3.0_dp) 
 
-          if (bmag_local > 0.0_dp) then
+          if (bmag_local > 0.0_dp .and. rho < 0.75_dp * L0) then
             ! 3. Modulamos la amplitud con el perfil radial Y el factor azimutal (signo de la corriente)
             grid%ex(i,j,k) = azimuthal_factor * (E0_loop * radial_profile) * (grid%bx(i,j,k) / bmag_local)
             grid%ey(i,j,k) = azimuthal_factor * (E0_loop * radial_profile) * (grid%by(i,j,k) / bmag_local)

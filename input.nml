@@ -3,7 +3,7 @@
   ! field_source = "file" lee un TXT con columnas: x y z Bx By Bz Ex Ey Ez.
   ! field_source = "dipole" usa el campo dipolar
   ! field_source = "loop" usa el modelo analítico de loop de Sieyra 2014
-  field_source = "dipole"
+  field_source = "loop"
   file_type    = "txt"
   field_file   = "../karampelas/karampelas_j.txt" 
   ! field_file   = "fields/uniform.txt" ! Lee campo uniforme en carpeta /fields/ basado en el input.nml
@@ -11,9 +11,9 @@
 
 ! Grilla cartesiana uniforme.
 ! Sieyra
-!  nx = 41
-!  ny = 41
-!  nz = 161
+  nx = 41
+  ny = 41
+  nz = 161
 !!!!!!!!!!
 ! Karampelas
 !  nx = 100
@@ -21,21 +21,21 @@
 !  nz = 474
 !!!!!!!!!!  
 ! Tierra
-nx = 101
-ny = 101
-nz = 101
+!nx = 101
+!ny = 101
+!nz = 101
 !!!!!!!!!!
 
 !!!!!!!!DOMINIO!!!!!!!!!!!!
-!Sierya Loop
-!  xmin = -1.0e6
-!  xmax =  1.0e6
-!  ymin = -1.0e6
-!  ymax =  1.0e6
-!  zmin =  -1.0e7
-!  zmax =  1.0e7
+! Sierya Loop
+  xmin = -1.0e6
+  xmax =  1.0e6
+  ymin = -1.0e6
+  ymax =  1.0e6
+  zmin = -1.0e7
+  zmax =  1.0e7
 !!!!!!!!!!!!!!!!!!!!
-!CORONAL LOOP KARAMPELAS
+! CORONAL LOOP KARAMPELAS
 !  Coronal Loop
 !  xmin = -1.98d6
 !  xmax =  1.98d6
@@ -45,13 +45,13 @@ nz = 101
 !  zmax =  199.951d6
 !!!!!!!!!!!!!!!!!!!!
 !   Tierra
-  xmin = -3.189d7
-  xmax =  3.189d7
-  ymin = -3.189d7
-  ymax =  3.189d7
-  zmin = -1.2756d7
-  zmax =  1.2756d7
- !!!!!!!!!!!!!!!!!!!!
+!  xmin = -3.189d7
+!  xmax =  3.189d7
+!  ymin = -3.189d7
+!  ymax =  3.189d7
+!  zmin = -1.2756d7
+!  zmax =  1.2756d7
+!!!!!!!!!!!!!!!!!!!!
 
 ! Campo uniforme de prueba.
 ! B = (0,0,1), E = (0.1,0,0)
@@ -71,7 +71,7 @@ nz = 101
 ! Parámetro de loop
   B0_loop = 4.0d-3
   L0 = 1.0d6
-  E0_loop = 1.0d-2
+  E0_loop = 2.0d-1
   electric_loop = .true.
 
 
@@ -81,42 +81,41 @@ nz = 101
   loop_azimuthal_zmax_1 = -1.25
   loop_azimuthal_zmin_2 =  1.25
   loop_azimuthal_zmax_2 =  3.5
-  loop_azimuthal_factor_1 =  1.0d0
-  loop_azimuthal_factor_2 = -1.0d0
+  loop_azimuthal_factor_1 =  -1.0d0
+  loop_azimuthal_factor_2 =   1.0d0
 
 ! Particulas.
-  npart       = 1
-  nsteps      = 50000
+  npart       = 100000
+  nsteps      = 1600
   dt          = 1.0d-3
-  temperature = 1773.0d0 !0.8d6  
+  temperature = 1.0d6 !0.8d6 !1773.0d0   
 
 ! 1 = todo el dominio; 2 = cilindro.
-  particle_position_mode   = 1
+  particle_position_mode   = 2
 
 ! Distribucion termica dentro de un cilindro con eje z.
 !!!!!!!!!!!!!!!!!!!!Sieyra!!!!!!!!!!!!!!!!!!!!
-!  particle_cylinder_radius =   0.7d6 
-!  particle_cylinder_zmin   =   0.5e5 
-!  particle_cylinder_zmax   =  -0.5e5 
+  particle_cylinder_radius =   0.7d6 
+  particle_cylinder_zmin   =  -0.5e5 
+  particle_cylinder_zmax   =   0.5e5 
 !!!!!!!!!!!!!!!!!!!!Karampelas!!!!!!!!!!!!!!!!
 !  particle_cylinder_radius =      2.0d6 
 !  particle_cylinder_zmin   =      5.049e6
 !  particle_cylinder_zmax   =    194.951e6
-!!!!!!!!!!!!!!!!!!!!TIERRA!!!!!!!!!!!!!!!!!!!!
-  particle_cylinder_radius =    3.189d8
-  particle_cylinder_zmin   =   -1.2756d7
-  particle_cylinder_zmax   =    1.2756d7
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+
 
 ! Info general de las partículas
 !!!!!!!!!!!!!!!!!!!!Electrones!!!!!!!!!!!!!!!!!!!!
-!  q_particle  = -1.602d-19
-!  m_particle  =  9.109d-31
-!  kb          =  1.381d-23
+  q_particle  = -1.602d-19
+  m_particle  =  9.109d-31
 !!!!!!!!!!!!!!!!!!!!!Protones!!!!!!!!!!!!!!!!!!!!!
-  q_particle  =  1.602d-19
-  m_particle  =  1.6726d-27
-  kb          =  1.381d-23
+!  q_particle  =  1.602d-19
+!  m_particle  =  1.6726d-27  
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+!!!!!!!!!!!!!!CONSTANTE DE BOLTZMANN!!!!!!!!!!!!!!
+   kb          =  1.381d-23
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 
 
   ! Terminos de centro guia.
