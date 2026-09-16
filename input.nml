@@ -83,10 +83,10 @@
   temperature = 0.8d6 !1773.0d0 
 
   ! 1 = todo el dominio; 2 = cilindro.
-  particle_position_mode   = 2
+  particle_position_mode   = 1
 
   ! Distribucion termica dentro de un cilindro con eje z.
-  particle_cylinder_radius =   !0.7d6 1.0d6
+  particle_cylinder_radius =   !0.7d6 2.0d6 !1.0d6
   particle_cylinder_zmin   =   !0.5e5 5.049e6!0.04901961
   particle_cylinder_zmax   =   !-0.5e5 194.951e6!199.951
 
