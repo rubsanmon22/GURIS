@@ -51,7 +51,7 @@
   L0 = 1.0d6
   E0_loop = 2.0d-2
   electric_loop = .true.
-  eta_magnetic = 5.0d11
+  eta_magnetic = 1.0d7
 
 
   ! Regiones azimutales en unidades de L0: [zmin,zmax].
@@ -65,7 +65,7 @@
 
   ! Particulas.
   npart       = 100000
-  nsteps      = 1600
+  nsteps      = 1000
   dt          = 1.0d-3
   temperature = 2.0d6
 

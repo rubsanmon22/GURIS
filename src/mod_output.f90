@@ -50,8 +50,8 @@ contains
     open(newunit=unit,file=trim(filename),status='replace',action='write')
     write(unit,'(A)') '# id x y z vpar mu active'
     do ip=1,part%np
-   !   if (.not. part%active(ip) .or. &
-   !       .not. particle_is_in_domain(cfg, part, ip)) cycle
+      if (.not. part%active(ip) .or. &
+          .not. particle_is_in_domain(cfg, part, ip)) cycle
        write(unit,'(I10,1X,5(ES24.15,1X),L1)') ip,part%x(ip),part%y(ip),part%z(ip),part%vpar(ip),part%mu(ip),part%active(ip)
     end do
     close(unit)

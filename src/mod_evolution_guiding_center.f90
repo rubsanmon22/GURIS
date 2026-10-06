@@ -36,7 +36,7 @@ contains
 
     ! parallel vecE
     epar=fs%ex*fs%bhx + fs%ey*fs%bhy + fs%ez*fs%bhz
-    !print*, "epar: ", epar
+
 
     ! drift E: ve = vecE x vecB/B^2
     vex=0.0_dp; vey=0.0_dp; vez=0.0_dp

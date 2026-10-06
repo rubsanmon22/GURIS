@@ -19,6 +19,9 @@ contains
     real(dp) :: dbhxdx, dbhxdy, dbhxdz
     real(dp) :: dbhydx, dbhydy, dbhydz
     real(dp) :: dbhzdx, dbhzdy, dbhzdz
+    real(dp) :: dvexdx, dvexdy, dvexdz
+    real(dp) :: dveydx, dveydy, dveydz
+    real(dp) :: dvezdx, dvezdz, dvezdy
 
     bfloor = 1.0e-30_dp
     call allocate_derived_grid(grid)
@@ -46,13 +49,24 @@ contains
 
     ! kappa = vecb . grad vecb
     do k=1,grid%nz; do j=1,grid%ny; do i=1,grid%nx
+
+      ! compute (vecb . grad)
        dbhxdx=derivative_x(grid%bhx,grid,i,j,k); dbhxdy=derivative_y(grid%bhx,grid,i,j,k); dbhxdz=derivative_z(grid%bhx,grid,i,j,k)
        dbhydx=derivative_x(grid%bhy,grid,i,j,k); dbhydy=derivative_y(grid%bhy,grid,i,j,k); dbhydz=derivative_z(grid%bhy,grid,i,j,k)
        dbhzdx=derivative_x(grid%bhz,grid,i,j,k); dbhzdy=derivative_y(grid%bhz,grid,i,j,k); dbhzdz=derivative_z(grid%bhz,grid,i,j,k)
+
+      ! kappa = (vecb . grad) vecb
        grid%kappa_x(i,j,k)=grid%bhx(i,j,k)*dbhxdx + grid%bhy(i,j,k)*dbhxdy + grid%bhz(i,j,k)*dbhxdz
        grid%kappa_y(i,j,k)=grid%bhx(i,j,k)*dbhydx + grid%bhy(i,j,k)*dbhydy + grid%bhz(i,j,k)*dbhydz
        grid%kappa_z(i,j,k)=grid%bhx(i,j,k)*dbhzdx + grid%bhy(i,j,k)*dbhzdy + grid%bhz(i,j,k)*dbhzdz
+
     end do; end do; end do
+
+    !kappa_E = (u_E . grad) u_E
+
+
+
+
   end subroutine compute_derived_fields
 
   ! second-order centered finite difference
