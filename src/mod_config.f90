@@ -35,6 +35,7 @@ module mod_config
      real(dp) :: loop_azimuthal_zmax_2 = 9.5_dp
      real(dp) :: loop_azimuthal_factor_1 = 1.0_dp
      real(dp) :: loop_azimuthal_factor_2 = -1.0_dp
+     real(dp) :: eta_magnetic = 5.0e11_dp ! Difusividad magnética [m^2/s]
 
      integer :: npart = 10000, nsteps = 200
      real(dp) :: dt = 1.0e-3_dp ! paso de tiempo en segundos
@@ -89,6 +90,7 @@ contains
     real(dp)  :: loop_azimuthal_zmin_1, loop_azimuthal_zmax_1
     real(dp)  :: loop_azimuthal_zmin_2, loop_azimuthal_zmax_2
     real(dp)  :: loop_azimuthal_factor_1, loop_azimuthal_factor_2
+    real(dp)  :: eta_magnetic
     logical   :: use_exb_drift, use_gradb_drift, use_curvature_drift, use_mirror_force
     real(dp)  :: exb_factor
     character(len=256)      :: boundary_condition, output_dir, output_prefix
@@ -115,6 +117,7 @@ contains
          loop_azimuthal_zmin_1, loop_azimuthal_zmax_1, &
          loop_azimuthal_zmin_2, loop_azimuthal_zmax_2, &
          loop_azimuthal_factor_1, loop_azimuthal_factor_2, &
+         eta_magnetic, &
          write_trajectories, trajectory_npart, trajectory_stride, &
          trajectory_nids, trajectory_ids
 
@@ -154,6 +157,7 @@ contains
     dipole_B0 = cfg%dipole_B0
     dipole_rT = cfg%dipole_rT
     B0_loop = cfg%B0_loop
+    eta_magnetic = cfg%eta_magnetic
     rho = cfg%rho
     phi = cfg%phi
     L0 = cfg%L0
@@ -228,6 +232,7 @@ contains
     cfg%loop_azimuthal_factor_1 = loop_azimuthal_factor_1
     cfg%loop_azimuthal_factor_2 = loop_azimuthal_factor_2
     cfg%electric_loop = electric_loop
+    cfg%eta_magnetic = eta_magnetic
 
   end subroutine read_config
 
@@ -252,5 +257,6 @@ contains
     write(*,*) " dipole_rT = ", cfg%dipole_rT
     write(*,*) " B0_loop = ", cfg%B0_loop
     write(*,*) " E0_loop = ", cfg%E0_loop
+    write(*,*) " eta_magnetic = ", cfg%eta_magnetic
   end subroutine print_config
 end module mod_config

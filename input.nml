@@ -3,59 +3,37 @@
   ! field_source = "file" lee un TXT con columnas: x y z Bx By Bz Ex Ey Ez.
   ! field_source = "dipole" usa el campo dipolar
   ! field_source = "loop" usa el modelo analítico de loop de Sieyra 2014
-  field_source = "file"
+  field_source = "loop"
   file_type    = "txt"
-  field_file   = "../karampelas/karampelas_full_c.txt" 
+  field_file   = "../karampelas/karampelas_j.txt" 
   ! field_file   = "fields/uniform.txt" ! Lee campo uniforme en carpeta /fields/ basado en el input.nml
   ! field_file   = "fields/loop.txt" ! Lee campo de loop a t=0 de Sierya et al. 2014
 
-! Grilla cartesiana uniforme.
-! Sieyra
-!  nx = 41
-!  ny = 41
-!  nz = 161
-!!!!!!!!!!
-! Karampelas
-  nx = 100
-  ny = 100
-  nz = 474
-!!!!!!!!!!  
-! Tierra
-!nx = 101
-!ny = 101
-!nz = 101
-!!!!!!!!!!
+  ! Grilla cartesiana uniforme.
+  nx = 41
+  ny = 41
+  nz = 161
 
-!!!!!!!!DOMINIO!!!!!!!!!!!!
-! Sierya Loop
-!  xmin = -1.0e6
-!  xmax =  1.0e6
-!  ymin = -1.0e6
-!  ymax =  1.0e6
-!  zmin = -1.0e7
-!  zmax =  1.0e7
-!!!!!!!!!!!!!!!!!!!!
-! CORONAL LOOP KARAMPELAS
 !  Coronal Loop
-  xmin = -1.98d6
-  xmax =  1.98d6
-  ymin = -1.98d6
-  ymax =  1.98d6
-  zmin = 0.04901961
-  zmax =  199.951d6
-!!!!!!!!!!!!!!!!!!!!
+  xmin = -1.0d6!-1.98d6
+  xmax =  1.0d6!1.98d6
+  ymin = -1.0d6!-1.98d6
+  ymax =  1.0d6!1.98d6
+  zmin = -1.0d7!0.04901961
+  zmax =  1.0d7!199.951d6
+
 !   Tierra
 !  xmin = -3.189d7
-!  xmax =  3.189d7
+!  xmax = 3.189d7
 !  ymin = -3.189d7
-!  ymax =  3.189d7
+!  ymax = 3.189d7
 !  zmin = -1.2756d7
-!  zmax =  1.2756d7
-!!!!!!!!!!!!!!!!!!!!
+!  zmax = 1.2756d7
+ 
 
-! Campo uniforme de prueba.
-! B = (0,0,1), E = (0.1,0,0)
-! Entonces v_E = E x B / B^2 = (0,-0.1,0).
+  ! Campo uniforme de prueba.
+  ! B = (0,0,1), E = (0.1,0,0)
+  ! Entonces v_E = E x B / B^2 = (0,-0.1,0).
   bx0 = 0.0d0
   by0 = 0.0d0
   bz0 = 1.0d0
@@ -64,65 +42,52 @@
   ey0 = 0.0d0
   ez0 = 0.0d0
 
-! Parámetro de dipolo
+  ! Parámetro de dipolo
   dipole_B0 = 3.07d-5 ! Campo terrestre
   dipole_rT = 6.378d6 ! Radio de la tierra
 
-! Parámetro de loop
+  ! Parámetro de loop
   B0_loop = 4.0d-3
   L0 = 1.0d6
-  E0_loop = 2.0d-1
+  E0_loop = 2.0d-2
   electric_loop = .true.
+  eta_magnetic = 5.0d11
 
 
-! Regiones azimutales en unidades de L0: [zmin,zmax].
-! Los factores +1 y -1 producen campos antiparalelos.
-  loop_azimuthal_zmin_1 = -3.5
-  loop_azimuthal_zmax_1 = -1.25
-  loop_azimuthal_zmin_2 =  1.25
-  loop_azimuthal_zmax_2 =  3.5
-  loop_azimuthal_factor_1 =  -1.0d0
-  loop_azimuthal_factor_2 =   1.0d0
+  ! Regiones azimutales en unidades de L0: [zmin,zmax].
+  ! Los factores +1 y -1 producen campos antiparalelos.
+  loop_azimuthal_zmin_1 = -6.625d0
+  loop_azimuthal_zmax_1 = -5.375d0
+  loop_azimuthal_zmin_2 =  5.375
+  loop_azimuthal_zmax_2 =  6.625d0
+  loop_azimuthal_factor_1 =  1.0d0
+  loop_azimuthal_factor_2 = -1.0d0
 
-! Particulas.
+  ! Particulas.
   npart       = 100000
-  nsteps      = 3300
-  dt          = 1.0d-4
-  temperature = 1.0d6 !0.8d6 !1773.0d0   
+  nsteps      = 1600
+  dt          = 1.0d-3
+  temperature = 2.0d6
 
-! 1 = todo el dominio; 2 = cilindro.
+  ! 1 = todo el dominio; 2 = cilindro.
   particle_position_mode   = 2
 
-! Distribucion termica dentro de un cilindro con eje z.
-!!!!!!!!!!!!!!!!!!!!Sieyra!!!!!!!!!!!!!!!!!!!!
-!  particle_cylinder_radius =   0.7d6 
-!  particle_cylinder_zmin   =  -0.5e5 
-!  particle_cylinder_zmax   =   0.5e5 
-!!!!!!!!!!!!!!!!!!!!Karampelas!!!!!!!!!!!!!!!!
-  particle_cylinder_radius =      0.7d6 
-  particle_cylinder_zmin   =      5.049e6
-  particle_cylinder_zmax   =    194.951e6
-!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+  ! Distribucion termica dentro de un cilindro con eje z.
+  particle_cylinder_radius =  0.7d6
+  particle_cylinder_zmin   = -0.5d5 !5.049e6!0.04901961
+  particle_cylinder_zmax   =  0.5d5 !194.951e6!199.951
 
-
-! Info general de las partículas
-!!!!!!!!!!!!!!!!!!!!Electrones!!!!!!!!!!!!!!!!!!!!
+  ! Info general de las partículas
   q_particle  = -1.602d-19
   m_particle  =  9.109d-31
-!!!!!!!!!!!!!!!!!!!!!Protones!!!!!!!!!!!!!!!!!!!!!
-!  q_particle  =  1.602d-19
-!  m_particle  =  1.6726d-27  
-!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-!!!!!!!!!!!!!!CONSTANTE DE BOLTZMANN!!!!!!!!!!!!!!
-   kb          =  1.381d-23
-!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-
+  kb          =  1.381d-23
 
   ! Terminos de centro guia.
   use_exb_drift       = .true.
   use_gradb_drift     = .true.
   use_curvature_drift = .true.
   use_mirror_force    = .true.
+
 
   !Trayectorias
   write_trajectories = .true.

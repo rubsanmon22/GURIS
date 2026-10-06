@@ -17,10 +17,10 @@ SOURCES = \
   $(SRC_DIR)/mod_precision.f90 \
   $(SRC_DIR)/mod_config.f90 \
   $(SRC_DIR)/mod_grid.f90 \
+  $(SRC_DIR)/mod_derived_fields.f90 \
   $(SRC_DIR)/mod_fields_analytic.f90 \
   $(SRC_DIR)/mod_reader_txt.f90 \
   $(SRC_DIR)/mod_reader.f90 \
-  $(SRC_DIR)/mod_derived_fields.f90 \
   $(SRC_DIR)/mod_random.f90 \
   $(SRC_DIR)/mod_cic.f90 \
   $(SRC_DIR)/mod_particles.f90 \

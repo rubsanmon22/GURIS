@@ -22,6 +22,7 @@ contains
     real(dp), intent(out)             :: dxdt,dydt,dzdt,dvpardt
     real(dp)                          :: b2, inv_b2, epar, vex,vey,vez, vgbx,vgby,vgbz, vcx,vcy,vcz
     real(dp)                          :: bxg,byg,bzg, bxk,byk,bzk, bdgradb, q,m
+    real(dp)                          :: ve, vgb, vc
 
     ! particle charge and mass
     q=cfg%q_particle; m=cfg%m_particle
@@ -76,6 +77,10 @@ contains
     dydt=vpar*fs%bhy + vey + vgby + vcy
     dzdt=vpar*fs%bhz + vez + vgbz + vcz
     !print*, "dxdt: ", dxdt, "dydt: ", dydt, "dzdt: ", dzdt
+    !ve = sqrt(vex**2 + vey**2 + vez**2)
+    !vgb = sqrt(vgbx**2 + vgby**2 + vgbz**2)
+    !vc = sqrt(vcx**2 + vcy**2 + vcz**2)
+    !print*, "ve: ", ve, "vgb: ", vgb,
 
     ! dvpar/dt = q/m epar - mu/m bgradb
     if (cfg%use_mirror_force) then
@@ -85,6 +90,7 @@ contains
     else
        dvpardt=(q/(m))*epar
     end if
+
   end subroutine guiding_center_rhs
 
   subroutine advance_guiding_center_rk2(cfg,grid,part,ip)

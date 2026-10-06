@@ -97,62 +97,58 @@ contains
 
  subroutine build_loop(cfg, grid)
 
+  use mod_derived_fields
+  
   type(config_t), intent(in)  :: cfg
   type(grid_t),   intent(out) :: grid
 
   integer :: i, j, k
-
-  real(dp) :: xx, yy, zz
-  real(dp) :: rho, bmag_local
-  real(dp) :: B0_loop, L0, E0_loop
-  real(dp) :: zmin_1, zmax_1
-  real(dp) :: zmin_2, zmax_2
+  real(dp) :: xx, yy, zz, rho
+  real(dp) :: B0_loop, L0
+  real(dp) :: zmin_1, zmax_1, zmin_2, zmax_2
   real(dp) :: azimuthal_factor
-  real(dp) :: radial_profile, r_c
+  logical  :: electric_loop, in_azimuthal_region
 
-  logical :: electric_loop
-  logical :: in_azimuthal_region
-
+  ! Nuevas variables para almacenar las derivadas espaciales
+  real(dp) :: dbzdy, dbydz, dbxdz, dbzdx, dbydx, dbxdy
+  real(dp) :: curl_bx, curl_by, curl_bz
+  real(dp) :: eta_mag
 
   call allocate_base_grid(grid, cfg%nx, cfg%ny, cfg%nz)
-
-  call set_uniform_coordinates( &
-       grid, cfg%xmin, cfg%xmax, &
-       cfg%ymin, cfg%ymax, &
-       cfg%zmin, cfg%zmax)
-
+  call set_uniform_coordinates(grid, cfg%xmin, cfg%xmax, cfg%ymin, cfg%ymax, cfg%zmin, cfg%zmax)
 
   B0_loop = cfg%B0_loop
   L0      = cfg%L0
-  E0_loop = cfg%E0_loop
-  r_c     = 0.05_dp*L0  ! Radio característico para el perfil radial del campo azimutal
+  electric_loop = cfg%electric_loop
+
+  ! Valor de la difusividad magnética (eta) en m^2/s.
+  ! Puedes ajustar este valor o vincularlo a una variable en tu input.nml.
+  eta_mag = cfg%eta_magnetic
 
   zmin_1 = cfg%loop_azimuthal_zmin_1 * L0
   zmax_1 = cfg%loop_azimuthal_zmax_1 * L0
   zmin_2 = cfg%loop_azimuthal_zmin_2 * L0
   zmax_2 = cfg%loop_azimuthal_zmax_2 * L0
 
-  electric_loop = cfg%electric_loop
-
-
+  ! =========================================================================
+  ! BUCLE 1: POBLAR TODA LA GRILLA CON EL CAMPO MAGNÉTICO
+  ! =========================================================================
   do k = 1, grid%nz
     do j = 1, grid%ny
       do i = 1, grid%nx
-
         xx = grid%x(i)
         yy = grid%y(j)
         zz = grid%z(k)
-
         rho = sqrt(xx**2 + yy**2)
 
-        ! Campo magnetico axial Bz.
+        ! 1. Campo magnético axial Bz
         if (rho <= L0) then
           grid%bz(i,j,k) = B0_loop
         else
           grid%bz(i,j,k) = 0.75_dp * B0_loop
         end if
 
-        ! Determinar el factor azimutal segun z/L0.
+        ! 2. Factor azimutal según la posición z
         if (zz >= zmin_1 .and. zz <= zmax_1) then
           azimuthal_factor = cfg%loop_azimuthal_factor_1
         else if (zz >= zmin_2 .and. zz <= zmax_2) then
@@ -160,10 +156,10 @@ contains
         else
           azimuthal_factor = 0.0_dp
         end if
-        ! Region donde existe el campo magnetico azimutal.
+        
         in_azimuthal_region = abs(azimuthal_factor) > 1.0e-10_dp .and. rho < 0.75_dp * L0
-      
-        ! Campo magnetico azimutal Bx, By.
+        
+        ! 3. Campo magnético azimutal Bx, By
         if (in_azimuthal_region) then
           grid%bx(i,j,k) = -azimuthal_factor * B0_loop * (yy / L0)
           grid%by(i,j,k) =  azimuthal_factor * B0_loop * (xx / L0)
@@ -171,34 +167,43 @@ contains
           grid%bx(i,j,k) = 0.0_dp
           grid%by(i,j,k) = 0.0_dp
         end if
-        ! Campo electrico paralelo a B.
-        if (electric_loop .eqv. .true.) then
-          ! 1. Calculamos la magnitud de B local para proyectar paralelamente
-          bmag_local = sqrt(grid%bx(i,j,k)**2 + grid%by(i,j,k)**2 + grid%bz(i,j,k)**2)
-          
-          ! 2. Calculamos el perfil gaussiano en función de rho
-          !Sin perfil radial
-          radial_profile = 1.0_dp
-          !Perfil Gaussiano
-          !radial_profile = exp( -(rho / r_c)**2 )
-          !Nuevo perfil para forzar una ley de potencias con índice delta = 4
-          !radial_profile = (1.0_dp + (rho / r_c)**2)**(-1.0_dp / 3.0_dp) 
+      end do
+    end do
+  end do
 
-          if (bmag_local > 0.0_dp .and. rho < 0.75_dp * L0) then
-            ! 3. Modulamos la amplitud con el perfil radial Y el factor azimutal (signo de la corriente)
-            grid%ex(i,j,k) = azimuthal_factor * (E0_loop * radial_profile) * (grid%bx(i,j,k) / bmag_local)
-            grid%ey(i,j,k) = azimuthal_factor * (E0_loop * radial_profile) * (grid%by(i,j,k) / bmag_local)
-            grid%ez(i,j,k) = azimuthal_factor * (E0_loop * radial_profile) * (grid%bz(i,j,k) / bmag_local)
-          else
-            grid%ex(i,j,k) = cfg%ex0
-            grid%ey(i,j,k) = cfg%ey0
-            grid%ez(i,j,k) = cfg%ez0
-          end if
+  ! =========================================================================
+  ! BUCLE 2: CALCULAR EL ROTOR DE B Y ASIGNAR EL CAMPO ELÉCTRICO
+  ! =========================================================================
+  do k = 1, grid%nz
+    do j = 1, grid%ny
+      do i = 1, grid%nx
+        
+        if (electric_loop) then
+          ! Calculamos las derivadas usando las funciones intrínsecas de GURIS
+          dbzdy = derivative_y(grid%bz, grid, i, j, k)
+          dbydz = derivative_z(grid%by, grid, i, j, k)
+          
+          dbxdz = derivative_z(grid%bx, grid, i, j, k)
+          dbzdx = derivative_x(grid%bz, grid, i, j, k)
+          
+          dbydx = derivative_x(grid%by, grid, i, j, k)
+          dbxdy = derivative_y(grid%bx, grid, i, j, k)
+
+          ! Construimos las componentes del rotor
+          curl_bx = dbzdy - dbydz
+          curl_by = dbxdz - dbzdx
+          curl_bz = dbydx - dbxdy
+
+          ! Aplicamos la Ley de Ohm resistiva: E = eta * rot(B)
+          grid%ex(i,j,k) = eta_mag * curl_bx
+          grid%ey(i,j,k) = eta_mag * curl_by
+          grid%ez(i,j,k) = eta_mag * curl_bz
         else
           grid%ex(i,j,k) = cfg%ex0
           grid%ey(i,j,k) = cfg%ey0
           grid%ez(i,j,k) = cfg%ez0
         end if
+        
       end do
     end do
   end do
