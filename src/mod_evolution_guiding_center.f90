@@ -14,15 +14,75 @@ module mod_evolution_guiding_center
   use mod_cic
   use mod_boundary
   implicit none
+
 contains
+
+  subroutine guiding_center_velocity_components(cfg,vpar,mu,fs, &
+                                                vparx,vpary,vparz, &
+                                                vex,vey,vez, &
+                                                vgbx,vgby,vgbz, &
+                                                vcx,vcy,vcz)
+    type(config_t), intent(in) :: cfg
+    real(dp), intent(in) :: vpar, mu
+    type(field_sample_t), intent(in) :: fs
+    real(dp), intent(out) :: vparx,vpary,vparz
+    real(dp), intent(out) :: vex,vey,vez
+    real(dp), intent(out) :: vgbx,vgby,vgbz
+    real(dp), intent(out) :: vcx,vcy,vcz
+    real(dp) :: b2, inv_b2, bxg,byg,bzg, bxk,byk,bzk
+    real(dp) :: q,m
+
+    vparx=0.0_dp; vpary=0.0_dp; vparz=0.0_dp
+    vex=0.0_dp; vey=0.0_dp; vez=0.0_dp
+    vgbx=0.0_dp; vgby=0.0_dp; vgbz=0.0_dp
+    vcx=0.0_dp; vcy=0.0_dp; vcz=0.0_dp
+
+    if (fs%bmag <= 0.0_dp) return
+
+    q=cfg%q_particle
+    m=cfg%m_particle
+    b2=fs%bmag*fs%bmag
+    inv_b2=1.0_dp/b2
+
+    if (cfg%use_parallel_motion) then
+       vparx=vpar*fs%bhx
+       vpary=vpar*fs%bhy
+       vparz=vpar*fs%bhz
+    end if
+
+    if (cfg%use_exb_drift) then
+       vex=cfg%exb_factor*(fs%ey*fs%bz-fs%ez*fs%by)*inv_b2
+       vey=cfg%exb_factor*(fs%ez*fs%bx-fs%ex*fs%bz)*inv_b2
+       vez=cfg%exb_factor*(fs%ex*fs%by-fs%ey*fs%bx)*inv_b2
+    end if
+
+    if (cfg%use_gradb_drift) then
+       bxg=fs%bhy*fs%gradb_z-fs%bhz*fs%gradb_y
+       byg=fs%bhz*fs%gradb_x-fs%bhx*fs%gradb_z
+       bzg=fs%bhx*fs%gradb_y-fs%bhy*fs%gradb_x
+       vgbx=(mu*m/(q*fs%bmag))*bxg
+       vgby=(mu*m/(q*fs%bmag))*byg
+       vgbz=(mu*m/(q*fs%bmag))*bzg
+    end if
+
+    if (cfg%use_curvature_drift) then
+       bxk=fs%bhy*fs%kappa_z-fs%bhz*fs%kappa_y
+       byk=fs%bhz*fs%kappa_x-fs%bhx*fs%kappa_z
+       bzk=fs%bhx*fs%kappa_y-fs%bhy*fs%kappa_x
+       vcx=(m*vpar*vpar/(q*fs%bmag))*bxk
+       vcy=(m*vpar*vpar/(q*fs%bmag))*byk
+       vcz=(m*vpar*vpar/(q*fs%bmag))*bzk
+    end if
+  end subroutine guiding_center_velocity_components
+
   subroutine guiding_center_rhs(cfg,x,y,z,vpar,mu,fs,dxdt,dydt,dzdt,dvpardt)
     type(config_t), intent(in)        :: cfg
     real(dp), intent(in)              :: x,y,z,vpar,mu
     type(field_sample_t), intent(in)  :: fs
     real(dp), intent(out)             :: dxdt,dydt,dzdt,dvpardt
-    real(dp)                          :: b2, inv_b2, epar, vex,vey,vez, vgbx,vgby,vgbz, vcx,vcy,vcz
-    real(dp)                          :: bxg,byg,bzg, bxk,byk,bzk, bdgradb, q,m
-    real(dp)                          :: ve, vgb, vc
+    real(dp)                          :: epar, vex,vey,vez, vgbx,vgby,vgbz, vcx,vcy,vcz
+    real(dp)                          :: bdgradb, q,m
+    real(dp)                          :: vparx, vpary, vparz
 
     ! particle charge and mass
     q=cfg%q_particle; m=cfg%m_particle
@@ -31,57 +91,19 @@ contains
    ! velocidades iniciales de los drifts y aceleración paralela
 
     if (fs%bmag <= 0.0_dp) return
-    ! B square
-    b2=fs%bmag*fs%bmag; inv_b2=1.0_dp/b2
-
     ! parallel vecE
     epar=fs%ex*fs%bhx + fs%ey*fs%bhy + fs%ez*fs%bhz
 
+    call guiding_center_velocity_components(cfg,vpar,mu,fs, &
+         vparx,vpary,vparz,vex,vey,vez,vgbx,vgby,vgbz,vcx,vcy,vcz)
 
-    ! drift E: ve = vecE x vecB/B^2
-    vex=0.0_dp; vey=0.0_dp; vez=0.0_dp
-    if (cfg%use_exb_drift) then
-       vex=cfg%exb_factor*(fs%ey*fs%bz - fs%ez*fs%by)*inv_b2
-       vey=cfg%exb_factor*(fs%ez*fs%bx - fs%ex*fs%bz)*inv_b2
-       vez=cfg%exb_factor*(fs%ex*fs%by - fs%ey*fs%bx)*inv_b2
-       !print*, "vex: ", vex, "vey: ", vey, "vez: ", vez
-    end if
+   ! Velocidad total: movimiento paralelo + drifts
+   dxdt = vparx + vex + vgbx + vcx
+   dydt = vpary + vey + vgby + vcy
+   dzdt = vparz + vez + vgbz + vcz
 
-    ! (bxg, byg, bzg) = vecb x grad B,
-    ! drift gradient B: vgb = mu/q B vecb x grad B
-    vgbx=0.0_dp; vgby=0.0_dp; vgbz=0.0_dp
-    if (cfg%use_gradb_drift) then
-       bxg=fs%bhy*fs%gradb_z - fs%bhz*fs%gradb_y
-       byg=fs%bhz*fs%gradb_x - fs%bhx*fs%gradb_z
-       bzg=fs%bhx*fs%gradb_y - fs%bhy*fs%gradb_x
-       !print*, "bxg: ", bxg, "byg: ", byg, "bzg: ", bzg
-       vgbx=((mu*m)/(q*fs%bmag))*bxg; vgby=((mu*m)/(q*fs%bmag))*byg; vgbz=((mu*m)/(q*fs%bmag))*bzg
-      !print*, "vgbx: ", vgbx, "vgby: ", vgby, "vgbz: ", vgbz
-     end if
 
-    ! (bxk, byk, bzk) =  b x kappa: kappa = b . grad b
-    ! drift curvature: vc = m*vpar**2/(q*B) vecb x kappa
-    vcx=0.0_dp; vcy=0.0_dp; vcz=0.0_dp
-    if (cfg%use_curvature_drift) then
-       bxk=fs%bhy*fs%kappa_z - fs%bhz*fs%kappa_y
-       byk=fs%bhz*fs%kappa_x - fs%bhx*fs%kappa_z
-       bzk=fs%bhx*fs%kappa_y - fs%bhy*fs%kappa_x
-       vcx=(m*vpar*vpar/(q*fs%bmag))*bxk
-       vcy=(m*vpar*vpar/(q*fs%bmag))*byk
-       vcz=(m*vpar*vpar/(q*fs%bmag))*bzk
-       !print*, "vcx: ", vcx, "vcy: ", vcy, "vcz: ", vcz
-    end if
-
-    ! dr/dt = vpar b + vdrift; vdrift = ve + vgb + vc (electric, gradient of B and curvature)
-    dxdt=vpar*fs%bhx + vex + vgbx + vcx
-    dydt=vpar*fs%bhy + vey + vgby + vcy
-    dzdt=vpar*fs%bhz + vez + vgbz + vcz
-    !print*, "dxdt: ", dxdt, "dydt: ", dydt, "dzdt: ", dzdt
-    !ve = sqrt(vex**2 + vey**2 + vez**2)
-    !vgb = sqrt(vgbx**2 + vgby**2 + vgbz**2)
-    !vc = sqrt(vcx**2 + vcy**2 + vcz**2)
-    !print*, "ve: ", ve, "vgb: ", vgb,
-
+ ! dr/dt = vpar b + vdrift; vdrift = ve + vgb + vc (electric, gradient of B and curvature)
     ! dvpar/dt = q/m epar - mu/m bgradb
     if (cfg%use_mirror_force) then
        ! bdgradb = vecb . grad vecb

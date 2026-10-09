@@ -194,7 +194,7 @@ contains
 
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!ENERGY EVOLUTION!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!KINETIC ENERGY!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-     subroutine open_energy_evolution_file(cfg, unit)
+   subroutine open_energy_evolution_file(cfg, unit)
       type(config_t), intent(in) :: cfg
       integer, intent(out)       :: unit
       character(1024)            :: filename
@@ -205,7 +205,7 @@ contains
 
       ! Cabecera generalizada con desglose de componentes
       write(unit, '(A)') '# id step time E_kin E_par E_perp E_drift'
-  end subroutine open_energy_evolution_file
+   end subroutine open_energy_evolution_file
 
 
   subroutine write_energy_evolution(cfg, grid, unit, istep, time, part)
@@ -271,6 +271,73 @@ contains
 
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!ENERGY EVOLUTION!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!! VELOCITY EVOLUTION !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+
+  subroutine open_velocity_evolution_file(cfg, unit)
+    type(config_t), intent(in) :: cfg
+    integer, intent(out) :: unit
+    character(1024) :: filename
+
+    call ensure_output_dir(cfg)
+    filename=trim(cfg%output_dir)//'/'//trim(cfg%output_prefix)//'_velocity_v_time.dat'
+    open(newunit=unit,file=trim(filename),status='replace',action='write')
+    write(unit,'(A)') '# id step time vpar vexb vgradb vcurv vdrift vtotal'
+  end subroutine open_velocity_evolution_file
+
+  subroutine write_velocity_evolution(cfg,grid,unit,istep,time,part)
+    type(config_t), intent(in) :: cfg
+    type(grid_t), intent(in) :: grid
+    integer, intent(in) :: unit, istep
+    real(dp), intent(in) :: time
+    type(particles_t), intent(in) :: part
+    integer :: ip, idx
+
+    if (cfg%trajectory_nids > 0) then
+       do ip=1,cfg%trajectory_nids
+          idx=cfg%trajectory_ids(ip)
+          if (idx >= 1 .and. idx <= part%np) then
+             call write_one_velocity(cfg,grid,unit,istep,time,part,idx)
+          end if
+       end do
+    else
+       do idx=1,min(cfg%trajectory_npart,part%np)
+          call write_one_velocity(cfg,grid,unit,istep,time,part,idx)
+       end do
+    end if
+  end subroutine write_velocity_evolution
+
+  subroutine write_one_velocity(cfg,grid,unit,istep,time,part,idx)
+    type(config_t), intent(in) :: cfg
+    type(grid_t), intent(in) :: grid
+    integer, intent(in) :: unit,istep,idx
+    real(dp), intent(in) :: time
+    type(particles_t), intent(in) :: part
+    real(dp) :: vparx,vpary,vparz,vex,vey,vez,vgbx,vgby,vgbz,vcx,vcy,vcz
+    real(dp) :: vpar_out,vexb,vgradb,vcurv,vperp,vtotal,vx,vy,vz
+    type(field_sample_t) :: fs
+    logical :: inside
+
+    vpar_out=0.0_dp; vexb=0.0_dp; vgradb=0.0_dp; vcurv=0.0_dp
+    vperp=0.0_dp; vtotal=0.0_dp
+    call cic_sample_fields(grid,part%x(idx),part%y(idx),part%z(idx),fs,inside)
+    if (part%active(idx) .and. inside) then
+       call guiding_center_velocity_components(cfg,part%vpar(idx),part%mu(idx),fs, &
+            vparx,vpary,vparz,vex,vey,vez,vgbx,vgby,vgbz,vcx,vcy,vcz)
+       vpar_out=part%vpar(idx)
+       vexb=sqrt(vex**2+vey**2+vez**2)
+       vgradb=sqrt(vgbx**2+vgby**2+vgbz**2)
+       vcurv=sqrt(vcx**2+vcy**2+vcz**2)
+       vx=vparx+vex+vgbx+vcx
+       vy=vpary+vey+vgby+vcy
+       vz=vparz+vez+vgbz+vcz
+       vperp=sqrt((vex+vgbx+vcx)**2+(vey+vgby+vcy)**2+(vez+vgbz+vcz)**2)
+       vtotal=sqrt(vx**2+vy**2+vz**2)
+    end if
+    write(unit,'(I10,1X,I8,1X,7(ES24.15,1X))') &
+         idx,istep,time,vpar_out,vexb,vgradb,vcurv,vperp,vtotal
+  end subroutine write_one_velocity
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!! VELOCITY EVOLUTION !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+
 
    subroutine write_fields(cfg, grid)
       type(config_t), intent(in) :: cfg
@@ -304,6 +371,7 @@ contains
 
       
    end subroutine write_fields
+
 
 
 end module mod_output

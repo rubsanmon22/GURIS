@@ -19,10 +19,6 @@ contains
     real(dp) :: dbhxdx, dbhxdy, dbhxdz
     real(dp) :: dbhydx, dbhydy, dbhydz
     real(dp) :: dbhzdx, dbhzdy, dbhzdz
-    real(dp) :: dvexdx, dvexdy, dvexdz
-    real(dp) :: dveydx, dveydy, dveydz
-    real(dp) :: dvezdx, dvezdz, dvezdy
-
     bfloor = 1.0e-30_dp
     call allocate_derived_grid(grid)
 
@@ -61,11 +57,6 @@ contains
        grid%kappa_z(i,j,k)=grid%bhx(i,j,k)*dbhzdx + grid%bhy(i,j,k)*dbhzdy + grid%bhz(i,j,k)*dbhzdz
 
     end do; end do; end do
-
-    !kappa_E = (u_E . grad) u_E
-
-
-
 
   end subroutine compute_derived_fields
 
@@ -111,4 +102,5 @@ contains
        df=(f(i,j,k+1)-f(i,j,k-1))/(2.0_dp*grid%dz)
     end if
   end function derivative_z
+  
 end module mod_derived_fields

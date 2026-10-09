@@ -48,6 +48,7 @@ module mod_config
      real(dp) :: m_particle = 9.109e-31_dp ! masa de e en SI
      real(dp) :: kb = 1.381e-23_dp ! constante de Boltzmann en SI
 
+     logical :: use_parallel_motion = .true. ! Flag to enable/disable parallel motion
      logical :: use_exb_drift = .true.
      logical :: use_gradb_drift = .true.
      logical :: use_curvature_drift = .true.
@@ -91,7 +92,7 @@ contains
     real(dp)  :: loop_azimuthal_zmin_2, loop_azimuthal_zmax_2
     real(dp)  :: loop_azimuthal_factor_1, loop_azimuthal_factor_2
     real(dp)  :: eta_magnetic
-    logical   :: use_exb_drift, use_gradb_drift, use_curvature_drift, use_mirror_force
+    logical   :: use_parallel_motion, use_exb_drift, use_gradb_drift, use_curvature_drift, use_mirror_force
     real(dp)  :: exb_factor
     character(len=256)      :: boundary_condition, output_dir, output_prefix
     integer   :: nbins_energy, random_seed
@@ -109,7 +110,7 @@ contains
          particle_cylinder_radius, &
          particle_cylinder_zmin, particle_cylinder_zmax, &
          q_particle, m_particle, kb, &
-         use_exb_drift, use_gradb_drift, use_curvature_drift, use_mirror_force, &
+         use_parallel_motion, use_exb_drift, use_gradb_drift, use_curvature_drift, use_mirror_force, &
          exb_factor, boundary_condition, output_dir, output_prefix, &
          nbins_energy, random_seed, &
          dipole_B0, dipole_rT, B0_loop, rho, phi, L0, &
@@ -139,6 +140,7 @@ contains
     q_particle = cfg%q_particle
     m_particle = cfg%m_particle
     kb = cfg%kb
+    use_parallel_motion = cfg%use_parallel_motion
     use_exb_drift = cfg%use_exb_drift
     use_gradb_drift = cfg%use_gradb_drift
     use_curvature_drift = cfg%use_curvature_drift
@@ -203,6 +205,7 @@ contains
     cfg%q_particle = q_particle
     cfg%m_particle = m_particle
     cfg%kb = kb
+    cfg%use_parallel_motion = use_parallel_motion
     cfg%use_exb_drift = use_exb_drift
     cfg%use_gradb_drift = use_gradb_drift
     cfg%use_curvature_drift = use_curvature_drift
