@@ -1,5 +1,5 @@
 &run_config
-  field_source = "file" ! ===== 1. FUENTE DE CAMPOS =====
+  !field_source = "file" ! ===== 1. FUENTE DE CAMPOS =====
   file_type = "txt"
   field_file = "../karampelas/karampelas_final_ok_data.txt"
 
