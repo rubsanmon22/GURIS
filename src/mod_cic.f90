@@ -52,7 +52,8 @@ contains
     ! interpolate Bmag
     fs%bmag=cic_scalar(grid%bmag,i,j,k,fx,fy,fz)
     ! interpolate vecb
-    fs%bhx=cic_scalar(grid%bhx,i,j,k,fx,fy,fz); fs%bhy=cic_scalar(grid%bhy,i,j,k,fx,fy,fz); fs%bhz=cic_scalar(grid%bhz,i,j,k,fx,fy,fz)
+    fs%bhx=fs%bx/sqrt(fs%bx**2 + fs%by**2 + fs%bz**2)(); fs%bhy=fs%by/sqrt(fs%bx**2 + fs%by**2 + fs%bz**2); fs%bhz=fs%bz/sqrt(fs%bx**2 + fs%by**2 + fs%bz**2)
+    !cic_scalar(grid%bhx,i,j,k,fx,fy,fz); fs%bhy=cic_scalar(grid%bhy,i,j,k,fx,fy,fz); fs%bhz=cic_scalar(grid%bhz,i,j,k,fx,fy,fz)
     ! interpolate grad B
     fs%gradb_x=cic_scalar(grid%gradb_x,i,j,k,fx,fy,fz); fs%gradb_y=cic_scalar(grid%gradb_y,i,j,k,fx,fy,fz); fs%gradb_z=cic_scalar(grid%gradb_z,i,j,k,fx,fy,fz)
     ! interpolate vecb . grab vecb
@@ -65,14 +66,14 @@ contains
     real(dp), intent(in)  :: wx,wy,wz
     real(dp)              :: val
     val = &
-      f(i  ,j  ,k  )*(1.0_dp-wx)*(1.0_dp-wy)*(1.0_dp-wz) + &
-      f(i+1,j  ,k  )*wx          *(1.0_dp-wy)*(1.0_dp-wz) + &
-      f(i  ,j+1,k  )*(1.0_dp-wx)*wy          *(1.0_dp-wz) + &
-      f(i+1,j+1,k  )*wx          *wy          *(1.0_dp-wz) + &
-      f(i  ,j  ,k+1)*(1.0_dp-wx)*(1.0_dp-wy)*wz           + &
-      f(i+1,j  ,k+1)*wx          *(1.0_dp-wy)*wz           + &
-      f(i  ,j+1,k+1)*(1.0_dp-wx)*wy          *wz           + &
-      f(i+1,j+1,k+1)*wx          *wy          *wz
+      f(i  ,j  ,k  ) *(1.0_dp-wx) *(1.0_dp-wy) *(1.0_dp-wz) + &
+      f(i+1,j  ,k  ) *wx          *(1.0_dp-wy) *(1.0_dp-wz) + &
+      f(i  ,j+1,k  ) *(1.0_dp-wx) *wy          *(1.0_dp-wz) + &
+      f(i+1,j+1,k  ) *wx          *wy          *(1.0_dp-wz) + &
+      f(i  ,j  ,k+1) *(1.0_dp-wx) *(1.0_dp-wy) *wz           + &
+      f(i+1,j  ,k+1) *wx          *(1.0_dp-wy) *wz           + &
+      f(i  ,j+1,k+1) *(1.0_dp-wx) *wy          *wz           + &
+      f(i+1,j+1,k+1) *wx          *wy          *wz
   end function cic_scalar
 
 end module mod_cic

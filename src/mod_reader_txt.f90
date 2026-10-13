@@ -28,6 +28,7 @@ contains
     end if
     call allocate_base_grid(grid, cfg%nx, cfg%ny, cfg%nz)
     call set_uniform_coordinates(grid, cfg%xmin, cfg%xmax, cfg%ymin, cfg%ymax, cfg%zmin, cfg%zmax)
+    print*, grid%dx, grid%dy, grid%dz
     open(newunit=unit, file=trim(cfg%field_file), status="old", action="read", iostat=ios)
     if (ios /= 0) stop "ERROR: could not open TXT field file"
     n = 0
