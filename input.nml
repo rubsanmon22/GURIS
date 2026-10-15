@@ -38,7 +38,7 @@
   q_particle = -1.602d-19 ! ===== 4. PROPIEDADES DE PARTICULAS =====
   m_particle = 9.109d-31
   kb = 1.381d-23
-  npart = 10
+  npart = 100000
   nsteps = 1600
   dt = 1.0d-3
   temperature = 2.0d6

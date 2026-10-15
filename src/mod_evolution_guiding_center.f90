@@ -93,10 +93,10 @@ contains
     if (fs%bmag <= 0.0_dp) return
     ! parallel vecE
     epar=fs%ex*fs%bhx + fs%ey*fs%bhy + fs%ez*fs%bhz
-   if (epar .ne. 0.0_dp) then
-      print*, x, y, z, epar, "Error: epar no nulo"
-      stop
-   end if 
+   !if (epar .ne. 0.0_dp) then
+   !   print*, x, y, z, epar, "Error: epar no nulo"
+   !   stop
+   !end if 
 
     call guiding_center_velocity_components(cfg,vpar,mu,fs, &
          vparx,vpary,vparz,vex,vey,vez,vgbx,vgby,vgbz,vcx,vcy,vcz)

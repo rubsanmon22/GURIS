@@ -29,6 +29,8 @@ contains
     logical, intent(out)              :: inside
     integer                           :: i,j,k
     real(dp)                          :: fx,fy,fz
+    real(dp)                          :: bfloor 
+    bfloor = 1.0e-30_dp
 
     inside = .true.
     if (xp < grid%xmin .or. xp >= grid%xmax .or. yp < grid%ymin .or. yp >= grid%ymax .or. zp < grid%zmin .or. zp >= grid%zmax) then
@@ -43,21 +45,40 @@ contains
        inside=.false.; fs=field_sample_t(); return
     end if
 
-    ! normalised length outside the cell
+    ! Pesos de distancia dentro de la celda
     fx=(xp-grid%x(i))/grid%dx; fy=(yp-grid%y(j))/grid%dy; fz=(zp-grid%z(k))/grid%dz
-    ! interpolate vecE
-    fs%ex=cic_scalar(grid%ex,i,j,k,fx,fy,fz); fs%ey=cic_scalar(grid%ey,i,j,k,fx,fy,fz); fs%ez=cic_scalar(grid%ez,i,j,k,fx,fy,fz)
-    ! interpolate vecB
-    fs%bx=cic_scalar(grid%bx,i,j,k,fx,fy,fz); fs%by=cic_scalar(grid%by,i,j,k,fx,fy,fz); fs%bz=cic_scalar(grid%bz,i,j,k,fx,fy,fz)
-    ! interpolate Bmag
-    fs%bmag=cic_scalar(grid%bmag,i,j,k,fx,fy,fz)
-    ! interpolate vecb
-    fs%bhx=fs%bx/sqrt(fs%bx**2 + fs%by**2 + fs%bz**2)(); fs%bhy=fs%by/sqrt(fs%bx**2 + fs%by**2 + fs%bz**2); fs%bhz=fs%bz/sqrt(fs%bx**2 + fs%by**2 + fs%bz**2)
-    !cic_scalar(grid%bhx,i,j,k,fx,fy,fz); fs%bhy=cic_scalar(grid%bhy,i,j,k,fx,fy,fz); fs%bhz=cic_scalar(grid%bhz,i,j,k,fx,fy,fz)
-    ! interpolate grad B
-    fs%gradb_x=cic_scalar(grid%gradb_x,i,j,k,fx,fy,fz); fs%gradb_y=cic_scalar(grid%gradb_y,i,j,k,fx,fy,fz); fs%gradb_z=cic_scalar(grid%gradb_z,i,j,k,fx,fy,fz)
-    ! interpolate vecb . grab vecb
-    fs%kappa_x=cic_scalar(grid%kappa_x,i,j,k,fx,fy,fz); fs%kappa_y=cic_scalar(grid%kappa_y,i,j,k,fx,fy,fz); fs%kappa_z=cic_scalar(grid%kappa_z,i,j,k,fx,fy,fz)
+
+    ! 1. Interpolar campo eléctrico
+    fs%ex=cic_scalar(grid%ex,i,j,k,fx,fy,fz)
+    fs%ey=cic_scalar(grid%ey,i,j,k,fx,fy,fz)
+    fs%ez=cic_scalar(grid%ez,i,j,k,fx,fy,fz)
+
+    ! 2. Interpolar componentes vectoriales del campo magnético B
+    fs%bx=cic_scalar(grid%bx,i,j,k,fx,fy,fz)
+    fs%by=cic_scalar(grid%by,i,j,k,fx,fy,fz)
+    fs%bz=cic_scalar(grid%bz,i,j,k,fx,fy,fz)
+
+    ! 3. Calular la magnitud de B EXACTA en el punto de la partícula
+    fs%bmag = sqrt(fs%bx**2 + fs%by**2 + fs%bz**2)
+
+    ! 4. Calcular el versor unitario bh EXACTO en la posición de la partícula
+    if (fs%bmag > bfloor) then
+       fs%bhx = fs%bx / fs%bmag
+       fs%bhy = fs%by / fs%bmag
+       fs%bhz = fs%bz / fs%bmag
+    else
+       fs%bhx = 0.0_dp; fs%bhy = 0.0_dp; fs%bhz = 0.0_dp
+    end if
+
+    ! 5. Interpolar gradientes y curvatura espacial (grad B y kappa)
+    fs%gradb_x=cic_scalar(grid%gradb_x,i,j,k,fx,fy,fz)
+    fs%gradb_y=cic_scalar(grid%gradb_y,i,j,k,fx,fy,fz)
+    fs%gradb_z=cic_scalar(grid%gradb_z,i,j,k,fx,fy,fz)
+
+    fs%kappa_x=cic_scalar(grid%kappa_x,i,j,k,fx,fy,fz)
+    fs%kappa_y=cic_scalar(grid%kappa_y,i,j,k,fx,fy,fz)
+    fs%kappa_z=cic_scalar(grid%kappa_z,i,j,k,fx,fy,fz)
+
   end subroutine cic_sample_fields
 
   function cic_scalar(f,i,j,k,wx,wy,wz) result(val)
@@ -66,10 +87,10 @@ contains
     real(dp), intent(in)  :: wx,wy,wz
     real(dp)              :: val
     val = &
-      f(i  ,j  ,k  ) *(1.0_dp-wx) *(1.0_dp-wy) *(1.0_dp-wz) + &
-      f(i+1,j  ,k  ) *wx          *(1.0_dp-wy) *(1.0_dp-wz) + &
-      f(i  ,j+1,k  ) *(1.0_dp-wx) *wy          *(1.0_dp-wz) + &
-      f(i+1,j+1,k  ) *wx          *wy          *(1.0_dp-wz) + &
+      f(i  ,j  ,k  ) *(1.0_dp-wx) *(1.0_dp-wy) *(1.0_dp-wz)  + &
+      f(i+1,j  ,k  ) *wx          *(1.0_dp-wy) *(1.0_dp-wz)  + &
+      f(i  ,j+1,k  ) *(1.0_dp-wx) *wy          *(1.0_dp-wz)  + &
+      f(i+1,j+1,k  ) *wx          *wy          *(1.0_dp-wz)  + &
       f(i  ,j  ,k+1) *(1.0_dp-wx) *(1.0_dp-wy) *wz           + &
       f(i+1,j  ,k+1) *wx          *(1.0_dp-wy) *wz           + &
       f(i  ,j+1,k+1) *(1.0_dp-wx) *wy          *wz           + &
