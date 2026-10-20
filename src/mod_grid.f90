@@ -15,6 +15,8 @@ module mod_grid
      real(dp), allocatable :: x(:), y(:), z(:)
      real(dp), allocatable :: bx(:,:,:), by(:,:,:), bz(:,:,:)
      real(dp), allocatable :: ex(:,:,:), ey(:,:,:), ez(:,:,:)
+     real(dp), allocatable :: vplasx(:,:,:), vplasy(:,:,:), vplasz(:,:,:)
+    ! real(dp), allocatable :: jx(:,:,:), jy(:,:,:), jz(:,:,:)
      real(dp), allocatable :: bmag(:,:,:)
      real(dp), allocatable :: bhx(:,:,:), bhy(:,:,:), bhz(:,:,:)
      real(dp), allocatable :: gradb_x(:,:,:), gradb_y(:,:,:), gradb_z(:,:,:)
@@ -34,6 +36,8 @@ contains
     allocate(grid%x(nx), grid%y(ny), grid%z(nz))
     allocate(grid%bx(nx,ny,nz), grid%by(nx,ny,nz), grid%bz(nx,ny,nz))
     allocate(grid%ex(nx,ny,nz), grid%ey(nx,ny,nz), grid%ez(nx,ny,nz))
+    allocate(grid%vplasx(nx,ny,nz), grid%vplasy(nx,ny,nz), grid%vplasz(nx,ny,nz))
+    !allocate(grid%jx(nx,ny,nz), grid%jy(nx,ny,nz), grid%jz(nx,ny,nz))
   end subroutine allocate_base_grid
 
   subroutine allocate_derived_grid(grid)
@@ -41,9 +45,9 @@ contains
     integer :: nx, ny, nz
     nx = grid%nx; ny = grid%ny; nz = grid%nz
     allocate(grid%bmag(nx,ny,nz))
-    allocate(grid%bhx(nx,ny,nz), grid%bhy(nx,ny,nz), grid%bhz(nx,ny,nz))
-    allocate(grid%gradb_x(nx,ny,nz), grid%gradb_y(nx,ny,nz), grid%gradb_z(nx,ny,nz))
-    allocate(grid%kappa_x(nx,ny,nz), grid%kappa_y(nx,ny,nz), grid%kappa_z(nx,ny,nz))
+    allocate(grid%bhx(nx,ny,nz), grid%bhy(nx,ny,nz), grid%bhz(nx,ny,nz)) ! Esto probablemente lo dejo de usar pronto
+    allocate(grid%gradb_x(nx,ny,nz), grid%gradb_y(nx,ny,nz), grid%gradb_z(nx,ny,nz)) ! Esto probablemente lo dejo de usar pronto
+    allocate(grid%kappa_x(nx,ny,nz), grid%kappa_y(nx,ny,nz), grid%kappa_z(nx,ny,nz)) ! Esto probablemente lo dejo de usar pronto
   end subroutine allocate_derived_grid
 
   subroutine set_uniform_coordinates(grid, xmin, xmax, ymin, ymax, zmin, zmax)

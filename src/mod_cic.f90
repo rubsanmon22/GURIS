@@ -12,9 +12,15 @@ module mod_cic
   implicit none
   
   type :: field_sample_t
-     real(dp) :: ex=0.0_dp, ey=0.0_dp, ez=0.0_dp
+     
      real(dp) :: bx=0.0_dp, by=0.0_dp, bz=0.0_dp
+     real(dp) :: vplasx=0.0_dp, vplasy=0.0_dp, vplasz=0.0_dp
+     !real(dp) :: jx=0.0_dp, jy=0.0_dp, jz=0.0_dp
      real(dp) :: bmag=0.0_dp
+     real(dp) :: vplasxB_x=0.0_dp, vplasxB_y=0.0_dp, vplasxB_z=0.0_dp
+     real(dp) :: ex_ideal=0.0_dp, ey_ideal=0.0_dp, ez_ideal=0.0_dp
+     real(dp) :: ex_res=0.0_dp, ey_res=0.0_dp, ez_res=0.0_dp
+     real(dp) :: ex=0.0_dp, ey=0.0_dp, ez=0.0_dp
      real(dp) :: bhx=0.0_dp, bhy=0.0_dp, bhz=0.0_dp
      real(dp) :: gradb_x=0.0_dp, gradb_y=0.0_dp, gradb_z=0.0_dp
      real(dp) :: kappa_x=0.0_dp, kappa_y=0.0_dp, kappa_z=0.0_dp
@@ -48,18 +54,45 @@ contains
     ! Pesos de distancia dentro de la celda
     fx=(xp-grid%x(i))/grid%dx; fy=(yp-grid%y(j))/grid%dy; fz=(zp-grid%z(k))/grid%dz
 
-    ! 1. Interpolar campo eléctrico
-    fs%ex=cic_scalar(grid%ex,i,j,k,fx,fy,fz)
-    fs%ey=cic_scalar(grid%ey,i,j,k,fx,fy,fz)
-    fs%ez=cic_scalar(grid%ez,i,j,k,fx,fy,fz)
 
-    ! 2. Interpolar componentes vectoriales del campo magnético B
+    ! Interpolar componentes vectoriales del campo magnético B
     fs%bx=cic_scalar(grid%bx,i,j,k,fx,fy,fz)
     fs%by=cic_scalar(grid%by,i,j,k,fx,fy,fz)
     fs%bz=cic_scalar(grid%bz,i,j,k,fx,fy,fz)
 
+    ! Interpolar componentes vectoriales de la velocidad de plasma Vplas
+   fs%vplasx=cic_scalar(grid%vplasx,i,j,k,fx,fy,fz)
+   fs%vplasy=cic_scalar(grid%vplasy,i,j,k,fx,fy,fz)
+   fs%vplasz=cic_scalar(grid%vplasz,i,j,k,fx,fy,fz)
+
+   !  Interpolar componentes vectoriales de la corriente J (Pensar si calcular j o interpolar de los datos)
+   !fs%jx=cic_scalar(grid%jx,i,j,k,fx,fy,fz)
+   !fs%jy=cic_scalar(grid%jy,i,j,k,fx,fy,fz)
+   !fs%jz=cic_scalar(grid%jz,i,j,k,fx,fy,fz)
+
     ! 3. Calular la magnitud de B EXACTA en el punto de la partícula
     fs%bmag = sqrt(fs%bx**2 + fs%by**2 + fs%bz**2)
+
+   ! 3.1 Calcular -VplasxB (Componente ideal del campo Eléctrico) EXACTO en el punto de la partícula
+   fs%vplasxB_x = fs%vplasz*fs%by - fs%vplasy*fs%bz
+   fs%vplasxB_y = fs%vplasx*fs%bz - fs%vplasz*fs%bx
+   fs%vplasxB_z = fs%vplasy*fs%bx - fs%vplasx*fs%by 
+
+   fs%ex_ideal = fs%vplasxB_x
+   fs%ey_ideal = fs%vplasxB_y
+   fs%ez_ideal = fs%vplasxB_z
+
+   ! Acá construir resistivo como eta * (curl B) y sumarlo a ideal para obtener total. Por ahora lo dejo en cero.
+
+   fs%ex_res = 0.0_dp
+   fs%ey_res = 0.0_dp
+   fs%ez_res = 0.0_dp
+
+
+    ! 1. Campo eléctrico total
+    fs%ex= fs%ex_ideal + fs%ex_res
+    fs%ey= fs%ey_ideal + fs%ey_res
+    fs%ez= fs%ez_ideal + fs%ez_res
 
     ! 4. Calcular el versor unitario bh EXACTO en la posición de la partícula
     if (fs%bmag > bfloor) then
