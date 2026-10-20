@@ -73,6 +73,7 @@ contains
     ! 3. Calular la magnitud de B EXACTA en el punto de la partícula
     fs%bmag = sqrt(fs%bx**2 + fs%by**2 + fs%bz**2)
 
+
    ! 3.1 Calcular -VplasxB (Componente ideal del campo Eléctrico) EXACTO en el punto de la partícula
    fs%vplasxB_x = fs%vplasz*fs%by - fs%vplasy*fs%bz
    fs%vplasxB_y = fs%vplasx*fs%bz - fs%vplasz*fs%bx
@@ -104,13 +105,23 @@ contains
     end if
 
     ! 5. Interpolar gradientes y curvatura espacial (grad B y kappa)
-    fs%gradb_x=cic_scalar(grid%gradb_x,i,j,k,fx,fy,fz)
-    fs%gradb_y=cic_scalar(grid%gradb_y,i,j,k,fx,fy,fz)
-    fs%gradb_z=cic_scalar(grid%gradb_z,i,j,k,fx,fy,fz)
+    fs%gradb_x=cic_derive_x(fs%bmag,i,j,k,fy,fz, grid%dx)
+    fs%gradb_y=cic_derive_y(fs%bmag,i,j,k,fx,fz, grid%dy)
+    fs%gradb_z=cic_derive_z(fs%bmag,i,j,k,fx,fy, grid%dz)
 
     fs%kappa_x=cic_scalar(grid%kappa_x,i,j,k,fx,fy,fz)
     fs%kappa_y=cic_scalar(grid%kappa_y,i,j,k,fx,fy,fz)
     fs%kappa_z=cic_scalar(grid%kappa_z,i,j,k,fx,fy,fz)
+
+
+    dbhxdx = cic_derive_x(fs%bhx,i, j ,k, fy,fz, grid%dx)
+    dbhxdy = cic_derive_y(fs%bhx,i, j ,k, fx,fz, grid%dy)
+    dbhxdz = cic_derive_z(fs%bhx,i, j ,k, fx,fy, grid%dz)
+
+    fs%kappa_x(i,j,k)=fs%bhx(i,j,k)*dbhxdx + fs%bhy(i,j,k)*dbhxdy + fs%bhz(i,j,k)*dbhxdz
+    fs%kappa_y(i,j,k)=fs%bhx(i,j,k)*dbhydx + fs%bhy(i,j,k)*dbhydy + fs%bhz(i,j,k)*dbhydz
+    fs%kappa_z(i,j,k)=fs%bhx(i,j,k)*dbhzdx + fs%bhy(i,j,k)*dbhzdy + fs%bhz(i,j,k)*dbhzdz
+
 
   end subroutine cic_sample_fields
 
