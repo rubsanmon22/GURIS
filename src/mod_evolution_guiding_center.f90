@@ -107,7 +107,7 @@ contains
     if (cfg%use_mirror_force) then
        ! bdgradb = vecb . grad vecb
        bdgradb=fs%bhx*fs%gradb_x + fs%bhy*fs%gradb_y + fs%bhz*fs%gradb_z
-       dvpardt=(q/(m))*epar - 0.0_dp*(mu/(m))*bdgradb 
+       dvpardt=(q/(m))*epar - (mu/(m))*bdgradb 
     else
        dvpardt=(q/(m))*epar
     end if

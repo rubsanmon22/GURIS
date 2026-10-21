@@ -28,7 +28,7 @@
   electric_loop = .true.
  
 
-  eta_magnetic = 1.0d7 ! ======== DEFINICIÓN DE ETA MAGNÉTICO ========
+  eta_magnetic = 1.0d6 ! ======== DEFINICIÓN DE ETA MAGNÉTICO ========
 
   loop_azimuthal_zmin_1 = -6.625d0
   loop_azimuthal_zmax_1 = -5.375d0
@@ -40,7 +40,7 @@
   q_particle = -1.602d-19 ! ===== 4. PROPIEDADES DE PARTICULAS =====
   m_particle = 9.109d-31
   kb = 1.381d-23
-  npart = 100000
+  npart = 200000
   nsteps = 1600
   dt = 1.0d-3
   temperature = 2.0d6
@@ -58,6 +58,7 @@
   use_gradb_drift = .true.
   use_curvature_drift = .true.
   use_mirror_force = .true.
+
   exb_factor = 1.0d0
 
   output_dir = "output" ! ===== 8.SALIDAS =====
@@ -69,6 +70,6 @@
   write_trajectories = .true. ! ===== 9. TRAYECTORIAS =====
   trajectory_stride = 1
   trajectory_npart = 10
-  trajectory_nids = 0
+  trajectory_nids = 2
 
 &end

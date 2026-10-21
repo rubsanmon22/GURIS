@@ -133,9 +133,9 @@ contains
     fs%ez_res = eta * fs%curlbz
    
     ! 11. Campo eléctrico total
-    fs%ex= fs%ex_ideal + 0.0_dp*fs%ex_res
-    fs%ey= fs%ey_ideal + 0.0_dp*fs%ey_res
-    fs%ez= fs%ez_ideal + 0.0_dp*fs%ez_res
+    fs%ex= fs%ex_ideal + fs%ex_res
+    fs%ey= fs%ey_ideal + fs%ey_res
+    fs%ez= fs%ez_ideal + fs%ez_res
 
 
   end subroutine cic_sample_fields

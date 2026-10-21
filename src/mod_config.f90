@@ -35,7 +35,7 @@ module mod_config
      real(dp) :: loop_azimuthal_zmax_2 = 9.5_dp
      real(dp) :: loop_azimuthal_factor_1 = 1.0_dp
      real(dp) :: loop_azimuthal_factor_2 = -1.0_dp
-     real(dp) :: eta_magnetic = 5.0e11_dp ! Difusividad magnética [m^2/s]
+     real(dp) :: eta_magnetic = 1.0d6 ! Difusividad magnética [m^2/s]
 
      integer :: npart = 10000, nsteps = 200
      real(dp) :: dt = 1.0e-3_dp ! paso de tiempo en segundos
