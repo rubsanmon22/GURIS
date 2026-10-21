@@ -17,11 +17,7 @@ module mod_evolution_guiding_center
 
 contains
 
-  subroutine guiding_center_velocity_components(cfg,vpar,mu,fs, &
-                                                vparx,vpary,vparz, &
-                                                vex,vey,vez, &
-                                                vgbx,vgby,vgbz, &
-                                                vcx,vcy,vcz)
+  subroutine guiding_center_velocity_components(cfg,vpar,mu,fs,vparx,vpary,vparz,vex,vey,vez,vgbx,vgby,vgbz,vcx,vcy,vcz)
     type(config_t), intent(in) :: cfg
     real(dp), intent(in) :: vpar, mu
     type(field_sample_t), intent(in) :: fs
@@ -98,8 +94,7 @@ contains
    !   stop
    !end if 
 
-    call guiding_center_velocity_components(cfg,vpar,mu,fs, &
-         vparx,vpary,vparz,vex,vey,vez,vgbx,vgby,vgbz,vcx,vcy,vcz)
+    call guiding_center_velocity_components(cfg,vpar,mu,fs,vparx,vpary,vparz,vex,vey,vez,vgbx,vgby,vgbz,vcx,vcy,vcz)
 
    ! Velocidad total: movimiento paralelo + drifts
    dxdt = vparx + vex + vgbx + vcx
@@ -112,7 +107,7 @@ contains
     if (cfg%use_mirror_force) then
        ! bdgradb = vecb . grad vecb
        bdgradb=fs%bhx*fs%gradb_x + fs%bhy*fs%gradb_y + fs%bhz*fs%gradb_z
-       dvpardt=(q/(m))*epar - (mu/(m))*bdgradb 
+       dvpardt=(q/(m))*epar - 0.0_dp*(mu/(m))*bdgradb 
     else
        dvpardt=(q/(m))*epar
     end if
