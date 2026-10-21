@@ -225,7 +225,7 @@ contains
          do ip = 1, cfg%trajectory_nids 
             idx = cfg%trajectory_ids(ip)
             if (idx >= 1 .and. idx <= part%np) then
-               call cic_sample_fields(grid, part%x(idx), part%y(idx), part%z(idx), fs, inside)
+               call cic_sample_fields(grid, cfg, part%x(idx), part%y(idx), part%z(idx), fs, inside)
                if (part%active(idx) .and. inside) then
                   epar  = 0.5_dp * cfg%m_particle * part%vpar(idx)**2
                   eperp = part%mu(idx) * fs%bmag
@@ -246,7 +246,7 @@ contains
          end do
       else
          do idx = 1, min(cfg%trajectory_npart, part%np)
-            call cic_sample_fields(grid, part%x(idx), part%y(idx), part%z(idx), fs, inside)
+            call cic_sample_fields(grid, cfg,part%x(idx), part%y(idx), part%z(idx), fs, inside)
             if (part%active(idx) .and. inside) then
                epar  = 0.5_dp * cfg%m_particle * part%vpar(idx)**2
                eperp = part%mu(idx) * fs%bmag
@@ -319,7 +319,7 @@ contains
 
     vpar_out=0.0_dp; vexb=0.0_dp; vgradb=0.0_dp; vcurv=0.0_dp
     vperp=0.0_dp; vtotal=0.0_dp
-    call cic_sample_fields(grid,part%x(idx),part%y(idx),part%z(idx),fs,inside)
+    call cic_sample_fields(grid,cfg,part%x(idx),part%y(idx),part%z(idx),fs,inside)
     if (part%active(idx) .and. inside) then
        call guiding_center_velocity_components(cfg,part%vpar(idx),part%mu(idx),fs, &
             vparx,vpary,vparz,vex,vey,vez,vgbx,vgby,vgbz,vcx,vcy,vcz)

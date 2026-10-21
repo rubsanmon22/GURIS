@@ -102,7 +102,7 @@ contains
         end if
 
         ! 2. Interpolar el campo B en la posición exacta de inyección usando CIC
-        call cic_sample_fields(grid, part%x(ip), part%y(ip), part%z(ip), fs, inside)
+        call cic_sample_fields(grid, cfg, part%x(ip), part%y(ip), part%z(ip), fs, inside)
 
         if (inside) then
            ! 3. Velocidad inicial de la tesis: v0 = 30780 km/s (3.078d7 m/s)
@@ -166,7 +166,7 @@ contains
         vperp2_tot = vperp1**2 + vperp2**2
 
         ! Obtener el campo magnético local para definir mu
-        call cic_sample_fields(grid, part%x(ip), part%y(ip), part%z(ip), fs, inside)
+        call cic_sample_fields(grid, cfg, part%x(ip), part%y(ip), part%z(ip), fs, inside)
         if (inside) then
            part%mu(ip) = 0.5_dp * cfg%m_particle * vperp2_tot / fs%bmag
         else

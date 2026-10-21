@@ -38,9 +38,9 @@ contains
 
     ! gradient of B
     do k=1,grid%nz; do j=1,grid%ny; do i=1,grid%nx
-       grid%gradb_x(i,j,k)=cic_deriv_x(grid%bmag,grid,i,j,k)
-       grid%gradb_y(i,j,k)=cic_deriv_y(grid%bmag,grid,i,j,k)
-       grid%gradb_z(i,j,k)=cic_deriv_z(grid%bmag,grid,i,j,k)
+       grid%gradb_x(i,j,k)=derivative_x(grid%bmag,grid,i,j,k)
+       grid%gradb_y(i,j,k)=derivative_y(grid%bmag,grid,i,j,k)
+       grid%gradb_z(i,j,k)=derivative_z(grid%bmag,grid,i,j,k)
     end do; end do; end do
 
     ! kappa = vecb . grad vecb

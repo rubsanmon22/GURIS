@@ -9,33 +9,40 @@
 module mod_cic
   use mod_precision
   use mod_grid
+  use mod_config
   implicit none
   
   type :: field_sample_t
-     
      real(dp) :: bx=0.0_dp, by=0.0_dp, bz=0.0_dp
      real(dp) :: vplasx=0.0_dp, vplasy=0.0_dp, vplasz=0.0_dp
-     !real(dp) :: jx=0.0_dp, jy=0.0_dp, jz=0.0_dp
      real(dp) :: bmag=0.0_dp
      real(dp) :: vplasxB_x=0.0_dp, vplasxB_y=0.0_dp, vplasxB_z=0.0_dp
      real(dp) :: ex_ideal=0.0_dp, ey_ideal=0.0_dp, ez_ideal=0.0_dp
      real(dp) :: ex_res=0.0_dp, ey_res=0.0_dp, ez_res=0.0_dp
      real(dp) :: ex=0.0_dp, ey=0.0_dp, ez=0.0_dp
      real(dp) :: bhx=0.0_dp, bhy=0.0_dp, bhz=0.0_dp
+     real(dp) :: curlbx=0.0_dp, curlby=0.0_dp, curlbz=0.0_dp
+     real(dp) :: dbxdx=0.0_dp, dbxdy=0.0_dp, dbxdz=0.0_dp
+     real(dp) :: dbydx=0.0_dp, dbydy=0.0_dp, dbydz=0.0_dp
+     real(dp) :: dbzdx=0.0_dp, dbzdy=0.0_dp, dbzdz=0.0_dp
+     real(dp) :: eta=0.0_dp
      real(dp) :: gradb_x=0.0_dp, gradb_y=0.0_dp, gradb_z=0.0_dp
      real(dp) :: kappa_x=0.0_dp, kappa_y=0.0_dp, kappa_z=0.0_dp
   end type field_sample_t
 
 contains
 
-  subroutine cic_sample_fields(grid,xp,yp,zp,fs,inside)
+  subroutine cic_sample_fields(grid,cfg,xp,yp,zp,fs,inside)
     type(grid_t), intent(in)          :: grid
+    type(config_t), intent(in)        :: cfg
     real(dp), intent(in)              :: xp, yp, zp
     type(field_sample_t), intent(out) :: fs
     logical, intent(out)              :: inside
     integer                           :: i,j,k
     real(dp)                          :: fx,fy,fz
     real(dp)                          :: bfloor 
+    real(dp)                          :: eta
+
     bfloor = 1.0e-30_dp
 
     inside = .true.
@@ -54,48 +61,18 @@ contains
     ! Pesos de distancia dentro de la celda
     fx=(xp-grid%x(i))/grid%dx; fy=(yp-grid%y(j))/grid%dy; fz=(zp-grid%z(k))/grid%dz
 
+    ! Defino eta como la resistividad del plasma (en unidades de Ohm.m)
+      eta = cfg%eta_magnetic
 
-    ! Interpolar componentes vectoriales del campo magnético B
+    ! 1. Interpolar componentes vectoriales del campo magnético B
     fs%bx=cic_scalar(grid%bx,i,j,k,fx,fy,fz)
     fs%by=cic_scalar(grid%by,i,j,k,fx,fy,fz)
     fs%bz=cic_scalar(grid%bz,i,j,k,fx,fy,fz)
 
-    ! Interpolar componentes vectoriales de la velocidad de plasma Vplas
-   fs%vplasx=cic_scalar(grid%vplasx,i,j,k,fx,fy,fz)
-   fs%vplasy=cic_scalar(grid%vplasy,i,j,k,fx,fy,fz)
-   fs%vplasz=cic_scalar(grid%vplasz,i,j,k,fx,fy,fz)
-
-   !  Interpolar componentes vectoriales de la corriente J (Pensar si calcular j o interpolar de los datos)
-   !fs%jx=cic_scalar(grid%jx,i,j,k,fx,fy,fz)
-   !fs%jy=cic_scalar(grid%jy,i,j,k,fx,fy,fz)
-   !fs%jz=cic_scalar(grid%jz,i,j,k,fx,fy,fz)
-
-    ! 3. Calular la magnitud de B EXACTA en el punto de la partícula
+    ! 2. Calular la magnitud de B EXACTA en el punto de la partícula
     fs%bmag = sqrt(fs%bx**2 + fs%by**2 + fs%bz**2)
 
-
-   ! 3.1 Calcular -VplasxB (Componente ideal del campo Eléctrico) EXACTO en el punto de la partícula
-   fs%vplasxB_x = fs%vplasz*fs%by - fs%vplasy*fs%bz
-   fs%vplasxB_y = fs%vplasx*fs%bz - fs%vplasz*fs%bx
-   fs%vplasxB_z = fs%vplasy*fs%bx - fs%vplasx*fs%by 
-
-   fs%ex_ideal = fs%vplasxB_x
-   fs%ey_ideal = fs%vplasxB_y
-   fs%ez_ideal = fs%vplasxB_z
-
-   ! Acá construir resistivo como eta * (curl B) y sumarlo a ideal para obtener total. Por ahora lo dejo en cero.
-
-   fs%ex_res = 0.0_dp
-   fs%ey_res = 0.0_dp
-   fs%ez_res = 0.0_dp
-
-
-    ! 1. Campo eléctrico total
-    fs%ex= fs%ex_ideal + fs%ex_res
-    fs%ey= fs%ey_ideal + fs%ey_res
-    fs%ez= fs%ez_ideal + fs%ez_res
-
-    ! 4. Calcular el versor unitario bh EXACTO en la posición de la partícula
+    ! 3. Calcular el versor unitario bh EXACTO en la posición de la partícula
     if (fs%bmag > bfloor) then
        fs%bhx = fs%bx / fs%bmag
        fs%bhy = fs%by / fs%bmag
@@ -104,23 +81,61 @@ contains
        fs%bhx = 0.0_dp; fs%bhy = 0.0_dp; fs%bhz = 0.0_dp
     end if
 
-    ! 5. Interpolar gradientes y curvatura espacial (grad B y kappa)
-    fs%gradb_x=cic_derive_x(fs%bmag,i,j,k,fy,fz, grid%dx)
-    fs%gradb_y=cic_derive_y(fs%bmag,i,j,k,fx,fz, grid%dy)
-    fs%gradb_z=cic_derive_z(fs%bmag,i,j,k,fx,fy, grid%dz)
+    ! 4. Calculo derivada componente a componente
+    fs%dbxdx = cic_deriv_x(grid%bx,i,j,k,fy,fz, grid%dx)
+    fs%dbxdy = cic_deriv_y(grid%bx,i,j,k,fx,fz, grid%dy)
+    fs%dbxdz = cic_deriv_z(grid%bx,i,j,k,fx,fy, grid%dz)
+    fs%dbydx = cic_deriv_x(grid%by,i,j,k,fy,fz, grid%dx)
+    fs%dbydy = cic_deriv_y(grid%by,i,j,k,fx,fz, grid%dy)
+    fs%dbydz = cic_deriv_z(grid%by,i,j,k,fx,fy, grid%dz)
+    fs%dbzdx = cic_deriv_x(grid%bz,i,j,k,fy,fz, grid%dx)
+    fs%dbzdy = cic_deriv_y(grid%bz,i,j,k,fx,fz, grid%dy)
+    fs%dbzdz = cic_deriv_z(grid%bz,i,j,k,fx,fy, grid%dz)
 
-    fs%kappa_x=cic_scalar(grid%kappa_x,i,j,k,fx,fy,fz)
-    fs%kappa_y=cic_scalar(grid%kappa_y,i,j,k,fx,fy,fz)
-    fs%kappa_z=cic_scalar(grid%kappa_z,i,j,k,fx,fy,fz)
+    ! 5. Calculo rotor del campo magnetico (curl B) EXACTO en el punto de la partícula
+    fs%curlbx = fs%dbzdy - fs%dbydz
+    fs%curlby = fs%dbxdz - fs%dbzdx
+    fs%curlbz = fs%dbydz - fs%dbxdy
 
+    !6. Calculo gradiente de la magnitud del campo magnetico (grad B) EXACTO en el punto de la partícula
+    if (fs%bmag > bfloor) then
+          fs%gradb_x = (fs%bhx*fs%dbxdx + fs%bhy*fs%dbydx + fs%bhz*fs%dbzdx)
+          fs%gradb_y = (fs%bhx*fs%dbxdy + fs%bhy*fs%dbydy + fs%bhz*fs%dbzdy)
+          fs%gradb_z = (fs%bhx*fs%dbxdz + fs%bhy*fs%dbydz + fs%bhz*fs%dbzdz)
+    else
+       fs%gradb_x = 0.0_dp; fs%gradb_y = 0.0_dp; fs%gradb_z = 0.0_dp
+    end if
 
-    dbhxdx = cic_derive_x(fs%bhx,i, j ,k, fy,fz, grid%dx)
-    dbhxdy = cic_derive_y(fs%bhx,i, j ,k, fx,fz, grid%dy)
-    dbhxdz = cic_derive_z(fs%bhx,i, j ,k, fx,fy, grid%dz)
+    ! 7. Calculo de la curvatura del campo magnetico (kappa) EXACTO en el punto de la partícula
+    if (fs%bmag > bfloor) then
+       fs%kappa_x = ((fs%bhx*fs%dbxdx + fs%bhy*fs%dbxdy + fs%bhz*fs%dbxdz) - fs%bhx*(fs%bhx*fs%gradb_x + fs%bhy*fs%gradb_y + fs%bhz*fs%gradb_z) ) / fs%bmag
+       fs%kappa_y = ((fs%bhx*fs%dbydx + fs%bhy*fs%dbydy + fs%bhz*fs%dbydz) - fs%bhy*(fs%bhx*fs%gradb_x + fs%bhy*fs%gradb_y + fs%bhz*fs%gradb_z) ) / fs%bmag
+       fs%kappa_z = ((fs%bhx*fs%dbzdx + fs%bhy*fs%dbzdy + fs%bhz*fs%dbzdz) - fs%bhz*(fs%bhx*fs%gradb_x + fs%bhy*fs%gradb_y + fs%bhz*fs%gradb_z) ) / fs%bmag
+    else
+       fs%kappa_x = 0.0_dp
+       fs%kappa_y = 0.0_dp
+       fs%kappa_z = 0.0_dp
+    end if
 
-    fs%kappa_x(i,j,k)=fs%bhx(i,j,k)*dbhxdx + fs%bhy(i,j,k)*dbhxdy + fs%bhz(i,j,k)*dbhxdz
-    fs%kappa_y(i,j,k)=fs%bhx(i,j,k)*dbhydx + fs%bhy(i,j,k)*dbhydy + fs%bhz(i,j,k)*dbhydz
-    fs%kappa_z(i,j,k)=fs%bhx(i,j,k)*dbhzdx + fs%bhy(i,j,k)*dbhzdy + fs%bhz(i,j,k)*dbhzdz
+    ! 8. Interpolar componentes vectoriales de la velocidad de plasma Vplas el punto de la particula
+   fs%vplasx=cic_scalar(grid%vplasx,i,j,k,fx,fy,fz)
+   fs%vplasy=cic_scalar(grid%vplasy,i,j,k,fx,fy,fz)
+   fs%vplasz=cic_scalar(grid%vplasz,i,j,k,fx,fy,fz)
+
+    ! 9. Defino el campo electrico ideal como -VplasxB (Componente ideal del campo Eléctrico) EXACTO en el punto de la partícula
+    fs%ex_ideal = fs%vplasz*fs%by - fs%vplasy*fs%bz
+    fs%ey_ideal = fs%vplasx*fs%bz - fs%vplasz*fs%bx
+    fs%ez_ideal = fs%vplasy*fs%bx - fs%vplasx*fs%by
+
+    ! 10. Defino el campo electrico resistivo como eta * (curl B) 
+    fs%ex_res = eta * fs%curlbx
+    fs%ey_res = eta * fs%curlby
+    fs%ez_res = eta * fs%curlbz
+   
+    ! 11. Campo eléctrico total
+    fs%ex= fs%ex_ideal + fs%ex_res ! Corrientes
+    fs%ey= fs%ey_ideal + fs%ey_res
+    fs%ez= fs%ez_ideal + fs%ez_res
 
 
   end subroutine cic_sample_fields
@@ -140,5 +155,52 @@ contains
       f(i  ,j+1,k+1) *(1.0_dp-wx) *wy          *wz           + &
       f(i+1,j+1,k+1) *wx          *wy          *wz
   end function cic_scalar
+
+   function cic_deriv_x(f,i,j,k,fy,fz,dx) result(deriv)
+    real(dp), intent(in) :: f(:,:,:)
+    integer, intent(in)  :: i,j,k
+    real(dp), intent(in) :: fy,fz,dx
+    real(dp)             :: deriv
+
+    deriv = ( &
+      (f(i+1,j  ,k  )-f(i,j  ,k  ))*(1.0_dp-fy)*(1.0_dp-fz) + &
+      (f(i+1,j+1,k  )-f(i,j+1,k  ))*fy         *(1.0_dp-fz) + &
+      (f(i+1,j  ,k+1)-f(i,j  ,k+1))*(1.0_dp-fy)*fz          + &
+      (f(i+1,j+1,k+1)-f(i,j+1,k+1))*fy         *fz          &
+      ) / dx
+
+  end function cic_deriv_x
+
+
+  function cic_deriv_y(f,i,j,k,fx,fz,dy) result(deriv)
+    real(dp), intent(in) :: f(:,:,:)
+    integer, intent(in)  :: i,j,k
+    real(dp), intent(in) :: fx,fz,dy
+    real(dp)             :: deriv
+
+    deriv = ( &
+      (f(i  ,j+1,k  )-f(i  ,j,k  ))*(1.0_dp-fx)*(1.0_dp-fz) + &
+      (f(i+1,j+1,k  )-f(i+1,j,k  ))*fx         *(1.0_dp-fz) + &
+      (f(i  ,j+1,k+1)-f(i  ,j,k+1))*(1.0_dp-fx)*fz          + &
+      (f(i+1,j+1,k+1)-f(i+1,j,k+1))*fx         *fz          &
+      ) / dy
+
+  end function cic_deriv_y
+
+
+  function cic_deriv_z(f,i,j,k,fx,fy,dz) result(deriv)
+    real(dp), intent(in) :: f(:,:,:)
+    integer, intent(in)  :: i,j,k
+    real(dp), intent(in) :: fx,fy,dz
+    real(dp)             :: deriv
+
+    deriv = ( &
+      (f(i  ,j  ,k+1)-f(i  ,j  ,k))*(1.0_dp-fx)*(1.0_dp-fy) + &
+      (f(i+1,j  ,k+1)-f(i+1,j  ,k))*fx         *(1.0_dp-fy) + &
+      (f(i  ,j+1,k+1)-f(i  ,j+1,k))*(1.0_dp-fx)*fy          + &
+      (f(i+1,j+1,k+1)-f(i+1,j+1,k))*fx         *fy          &
+      ) / dz
+
+  end function cic_deriv_z
 
 end module mod_cic

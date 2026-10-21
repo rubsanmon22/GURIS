@@ -132,7 +132,7 @@ contains
     call apply_boundary_particle(cfg,grid,part,ip)
 
     if (.not. part%active(ip)) return
-    call cic_sample_fields(grid,part%x(ip),part%y(ip),part%z(ip),fs,inside)
+    call cic_sample_fields(grid, cfg, part%x(ip), part%y(ip), part%z(ip), fs, inside)
 
     if (.not. inside) then; part%active(ip)=.false.; return; end if
     part%ekin_final(ip)=0.5_dp*cfg%m_particle*part%vpar(ip)**2 + part%mu(ip)*fs%bmag
@@ -147,7 +147,7 @@ contains
     call apply_boundary_position(cfg,grid,xm,ym,zm,ok)
 
     if (.not. ok) then; part%active(ip)=.false.; return; end if
-    call cic_sample_fields(grid,xm,ym,zm,fs,inside)
+    call cic_sample_fields(grid, cfg, xm, ym, zm, fs, inside)
 
     if (.not. inside) then; part%active(ip)=.false.; return; end if
     call guiding_center_rhs(cfg,xm,ym,zm,vpm,part%mu(ip),fs,kx2,ky2,kz2,kv2)

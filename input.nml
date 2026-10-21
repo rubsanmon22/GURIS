@@ -26,7 +26,9 @@
   L0 = 1.0d6
   E0_loop = 2.0d-2
   electric_loop = .true.
-  eta_magnetic = 1.0d7
+ 
+
+  eta_magnetic = 1.0d7 ! ======== DEFINICIÓN DE ETA MAGNÉTICO ========
 
   loop_azimuthal_zmin_1 = -6.625d0
   loop_azimuthal_zmax_1 = -5.375d0
