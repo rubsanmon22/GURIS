@@ -28,8 +28,7 @@ contains
           if (.not. part%active(ip)) cycle
           call cic_sample_fields(grid,cfg,part%x(ip),part%y(ip),part%z(ip),fs,inside)
           if (.not. inside) cycle
-          call guiding_center_rhs(cfg,part%x(ip),part%y(ip),part%z(ip),part%vpar(ip),part%mu(ip), &
-                                              fs,dxdt,dydt,dzdt,dvpardt)
+          call guiding_center_rhs(cfg,part%x(ip),part%y(ip),part%z(ip),part%vpar(ip),part%mu(ip),fs,dxdt,dydt,dzdt,dvpardt)
           part%speed_final(ip)=sqrt(dxdt**2+dydt**2+dzdt**2)
       end do
    end subroutine compute_final_speeds

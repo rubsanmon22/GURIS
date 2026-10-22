@@ -321,8 +321,7 @@ contains
     vperp=0.0_dp; vtotal=0.0_dp
     call cic_sample_fields(grid,cfg,part%x(idx),part%y(idx),part%z(idx),fs,inside)
     if (part%active(idx) .and. inside) then
-       call guiding_center_velocity_components(cfg,part%vpar(idx),part%mu(idx),fs, &
-            vparx,vpary,vparz,vex,vey,vez,vgbx,vgby,vgbz,vcx,vcy,vcz)
+       call guiding_center_velocity_components(cfg,part%vpar(idx),part%mu(idx),fs,vparx,vpary,vparz,vex,vey,vez,vgbx,vgby,vgbz,vcx,vcy,vcz)
        vpar_out=part%vpar(idx)
        vexb=sqrt(vex**2+vey**2+vez**2)
        vgradb=sqrt(vgbx**2+vgby**2+vgbz**2)
@@ -364,14 +363,13 @@ contains
                emag = sqrt(grid%ex(i,j,k)**2 + grid%ey(i,j,k)**2 + grid%ez(i,j,k)**2)
                write(unit, '(ES24.15, 1X, ES24.15, 1X, ES24.15, 1X, ES24.15, 1X, ES24.15, 1X, ES24.15, 1X, ES24.15, 1X, ES24.15, 1X, ES24.15)') &
                grid%x(i), grid%y(j), grid%z(k), grid%bx(i,j,k), grid%by(i,j,k), grid%bz(i,j,k), grid%ex(i,j,k), grid%ey(i,j,k), grid%ez(i,j,k)
+               
             end do
             write(unit, *)  ! Línea en blanco para separar cada fila de la malla            
          end do
       end do   
 
-      
    end subroutine write_fields
-
 
 
 end module mod_output

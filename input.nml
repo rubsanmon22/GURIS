@@ -23,7 +23,7 @@
   dipole_B0 = 3.07d-5
   dipole_rT = 6.378d6
   B0_loop = 4.0d-3
-  L0 = 1.0d6
+  L0 = 1.0d7
   E0_loop = 2.0d-2
   electric_loop = .true.
  
@@ -40,8 +40,8 @@
   q_particle = -1.602d-19 ! ===== 4. PROPIEDADES DE PARTICULAS =====
   m_particle = 9.109d-31
   kb = 1.381d-23
-  npart = 200000
-  nsteps = 1600
+  npart = 10
+  nsteps = 1000
   dt = 1.0d-3
   temperature = 2.0d6
 
@@ -70,6 +70,6 @@
   write_trajectories = .true. ! ===== 9. TRAYECTORIAS =====
   trajectory_stride = 1
   trajectory_npart = 10
-  trajectory_nids = 2
+  trajectory_nids = 0
 
 &end

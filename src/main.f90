@@ -91,6 +91,7 @@ program gc_particles
       call write_trajectory(cfg, traj_unit, 0, 0.0_dp, part)
       call write_energy_evolution(cfg, grid, energy_unit, 0, 0.0_dp, part)
       call write_velocity_evolution(cfg, grid, velocity_unit, 0, 0.0_dp, part)
+      call write_fields(cfg, grid)
   else
       traj_unit = -1 ! No escribo nada
       energy_unit = -1

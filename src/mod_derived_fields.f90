@@ -60,6 +60,73 @@ contains
 
   end subroutine compute_derived_fields
 
+  subroutine compute_electric_field(grid, cfg)
+  use mod_precision
+  use mod_grid
+  use mod_config
+  implicit none
+
+  type(grid_t), intent(inout) :: grid
+  type(config_t), intent(in)  :: cfg
+  integer                     :: i, j, k
+  real(dp)                    :: dbzdy, dbydz, dbxdz, dbzdx, dbydx, dbxdx
+  real(dp)                    :: rot_bx, rot_by, rot_bz
+  real(dp)                    :: ex_ideal, ey_ideal, ez_ideal
+  real(dp)                    :: ex_res, ey_res, ez_res
+  real(dp)                    :: eta
+
+   eta = cfg%eta_magnetic
+  
+   do k = 1, grid%nz
+     do j = 1, grid%ny
+        do i = 1, grid%nx
+
+           ! =========================================================
+           ! 1. Derivadas espaciales para el ROTOR (rot B = grad x B)
+           ! =========================================================
+           ! Componente X del rotor: (d Bz / d y) - (d By / d z)
+           dbzdy = derivative_y(grid%bz, grid, i, j, k)
+           dbydz = derivative_z(grid%by, grid, i, j, k)
+           rot_bx = dbzdy - dbydz
+
+           ! Componente Y del rotor: (d Bx / d z) - (d Bz / d x)
+           dbxdz = derivative_z(grid%bx, grid, i, j, k)
+           dbzdx = derivative_x(grid%bz, grid, i, j, k)
+           rot_by = dbxdz - dbzdx
+
+           ! Componente Z del rotor: (d By / d x) - (d Bx / d y)
+           dbydx = derivative_x(grid%by, grid, i, j, k)
+           dbxdx = derivative_y(grid%bx, grid, i, j, k) ! d Bx / d y
+           rot_bz = dbydx - dbxdx
+
+           ! =========================================================
+           ! 2. Campo Eléctrico IDEAL: E_ideal = - v_plasma x B
+           ! =========================================================
+           ex_ideal = -(grid%vplasy(i,j,k) * grid%bz(i,j,k) - grid%vplasz(i,j,k) * grid%by(i,j,k))
+           ey_ideal = -(grid%vplasz(i,j,k) * grid%bx(i,j,k) - grid%vplasx(i,j,k) * grid%bz(i,j,k))
+           ez_ideal = -(grid%vplasx(i,j,k) * grid%by(i,j,k) - grid%vplasy(i,j,k) * grid%bx(i,j,k))
+
+           ! =========================================================
+           ! 3. Campo Eléctrico RESISTIVO: E_res = eta * (rot B)
+           !    (Si eta es escalar o depende de la celda grid%eta(i,j,k))
+           ! =========================================================
+           ex_res = eta * rot_bx
+           ey_res = eta * rot_by
+           ez_res = eta * rot_bz
+
+           ! =========================================================
+           ! 4. Asignación al campo eléctrico TOTAL en la grilla
+           ! =========================================================
+           grid%ex(i,j,k) = ex_ideal + ex_res
+           grid%ey(i,j,k) = ey_ideal + ey_res
+           grid%ez(i,j,k) = ez_ideal + ez_res
+
+        end do
+     end do
+  end do
+
+end subroutine compute_electric_field
+
   ! second-order centered finite difference
   function derivative_x(f,grid,i,j,k) result(df)
     real(dp), intent(in) :: f(:,:,:)

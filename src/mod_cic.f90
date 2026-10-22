@@ -13,6 +13,7 @@ module mod_cic
   implicit none
   
   type :: field_sample_t
+     real(dp) :: x=0.0_dp, y=0.0_dp, z=0.0_dp
      real(dp) :: bx=0.0_dp, by=0.0_dp, bz=0.0_dp
      real(dp) :: vplasx=0.0_dp, vplasy=0.0_dp, vplasz=0.0_dp
      real(dp) :: bmag=0.0_dp
@@ -61,6 +62,9 @@ contains
     ! Pesos de distancia dentro de la celda
     fx=(xp-grid%x(i))/grid%dx; fy=(yp-grid%y(j))/grid%dy; fz=(zp-grid%z(k))/grid%dz
 
+    ! Posición de la partícula
+    fs%x=xp; fs%y=yp; fs%z=zp
+    
     ! Defino eta como la resistividad del plasma (en unidades de Ohm.m)
       eta = cfg%eta_magnetic
 

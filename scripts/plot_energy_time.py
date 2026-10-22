@@ -15,6 +15,7 @@ ENERGY_COLUMNS = {
     "e_perp": "E_perp",
     "e_drift": "E_drift",
 }
+JOULES_PER_KEV = 1.602176634e-16
 
 
 def load_energy_evolution(filename, energy_name="total"):
@@ -60,7 +61,7 @@ def load_energy_evolution(filename, energy_name="total"):
     particle_id = data[:, 0].astype(int)
     step = data[:, 1].astype(int)
     time = data[:, 2]
-    energy = data[:, header.index(requested_column)]
+    energy = data[:, header.index(requested_column)] / JOULES_PER_KEV
     valid = np.isfinite(time) & np.isfinite(energy)
 
     return particle_id[valid], step[valid], time[valid], energy[valid]
@@ -116,7 +117,7 @@ def plot_energy_evolution(
         )
 
     ax.set_xlabel("Tiempo [s]")
-    ax.set_ylabel(rf"${energy_label}$ [J]")
+    ax.set_ylabel(rf"${energy_label}$ [keV]")
     ax.set_title(f"Evolución temporal de {energy_label}")
     ax.grid(True, linestyle="--", alpha=0.35)
     if len(plotted_ids) <= 15:
@@ -136,7 +137,7 @@ def plot_energy_evolution(
         linewidth=1.8,
     )
     ax.set_xlabel("Tiempo [s]")
-    ax.set_ylabel(rf"${energy_label}$ [J]")
+    ax.set_ylabel(rf"${energy_label}$ [keV]")
     ax.set_title(f"Evolución de {energy_label}: partícula {selected_id}")
     ax.grid(True, linestyle="--", alpha=0.35)
     fig.tight_layout()
