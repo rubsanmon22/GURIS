@@ -40,15 +40,15 @@
   q_particle = -1.602d-19 ! ===== 4. PROPIEDADES DE PARTICULAS =====
   m_particle = 9.109d-31
   kb = 1.381d-23
-  npart = 10
-  nsteps = 1000
+  npart = 200000
+  nsteps = 1500
   dt = 1.0d-3
   temperature = 2.0d6
 
   particle_position_mode = 2 ! ===== 5. INYECCION Y CONDICIONES =====
   particle_cylinder_radius = 1.2d6
-  particle_cylinder_zmin = 5.049d6
-  particle_cylinder_zmax = 194.951d6
+  particle_cylinder_zmin = 5.049d6 !95.0d6 !
+  particle_cylinder_zmax = 194.951d6 !105.0d6 !
 
 
   boundary_condition = "remove" ! ===== 6. CONDICIONES DE CONTORNO =====

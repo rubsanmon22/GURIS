@@ -60,6 +60,11 @@ E_res   = eta_magnetic * curl(B)
 E       = E_ideal + E_res
 ```
 
+For `field_source = "file"`, the same reconstruction is performed at every
+grid node before writing `gc_txt_fields.dat`. The particle sampler then
+reconstructs the field at the particle position using interpolated `B` and
+`V_plasma` and locally computed derivatives.
+
 `mod_cic` interpolates `B` and the plasma velocity trilinearly, computes component derivatives inside the cell, and derives `curl(B)`, `grad(|B|)`, and `kappa`. The guiding-center velocity is the sum of the enabled components:
 
 ```text
@@ -95,6 +100,11 @@ for z in zgrid:
         for x in xgrid:
             write(x, y, z, Bx, By, Bz, Vplasx, Vplasy, Vplasz)
 ```
+
+`data_new.py` genera el archivo en este orden (`x` más rápido, después `y` y
+finalmente `z`). El lector de GURIS también valida las coordenadas explícitas
+de cada fila al asignarlas a la grilla, por lo que el resultado no depende de
+que el archivo conserve ese orden.
 
 The nine columns consumed by the Fortran reader are:
 
@@ -215,6 +225,19 @@ python3 scripts/plot_energy_time.py --energy total --id 1
 # Velocity and drift histories; requires velocity_v_time output
 python3 scripts/plot_velocity.py --particle-id 1
 ```
+
+Las vistas 2D (`xy`, `xz`, `yz`) se guardan automáticamente en `output/` como
+dos figuras independientes: una para el campo magnético y otra para el campo
+eléctrico. En el corte `xz`, `x` es el eje horizontal y `z` el vertical. Se
+puede elegir la magnitud o una componente para cada campo:
+
+```bash
+python3 scripts/plot_field.py --file output/gc_txt_fields.dat --plane xz \
+  --magnetic-quantity magnitude --electric-quantity z
+```
+
+La región de inyección se muestra por defecto y sus parámetros pueden ajustarse
+con `--injection-radius`, `--injection-zmin` y `--injection-zmax`.
 
 `plot_field.py` accepts nine-column field dumps (`x y z Bx By Bz Ex Ey Ez`) and eleven-column files that additionally contain `|B|` and `|E|`. The notebook `scripts/plot_particles_xyz.ipynb` reads `output/gc_txt_particles_final.dat` and plots final positions, projections, histograms, and projected densities. Open it from the `scripts/` directory and set its `data_dir` to `../output` as needed.
 

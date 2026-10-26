@@ -99,7 +99,7 @@ contains
     ! 5. Calculo rotor del campo magnetico (curl B) EXACTO en el punto de la partícula
     fs%curlbx = fs%dbzdy - fs%dbydz
     fs%curlby = fs%dbxdz - fs%dbzdx
-    fs%curlbz = fs%dbydz - fs%dbxdy
+    fs%curlbz = fs%dbydx - fs%dbxdy
 
     !6. Calculo gradiente de la magnitud del campo magnetico (grad B) EXACTO en el punto de la partícula
     if (fs%bmag > bfloor) then

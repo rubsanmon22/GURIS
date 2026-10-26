@@ -46,15 +46,12 @@ program gc_particles
       case ('analytic')
          call build_analytic_fields(cfg, grid)
          write(*,*) ' Se escribe los campos en el archivo:', trim(cfg%output_dir)//'/'//trim(cfg%output_prefix)//'_uniform_field.txt'
-         call write_fields(cfg, grid)
       case ('dipole')
          call build_dipole_fields(cfg, grid)
          write(*,*) ' Se escribe los campos en el archivo:', trim(cfg%output_dir)//'/'//trim(cfg%output_prefix)//'_dipolar_field.txt'
-         call write_fields(cfg, grid)
       case ('loop')
          call build_loop(cfg, grid)
          write(*,*) ' Se escribe los campos en el archivo:', trim(cfg%output_dir)//'/'//trim(cfg%output_prefix)//'_loop_field.txt'
-         call write_fields(cfg, grid)
       case ('file')
          call read_fields_from_file(cfg, grid)
       case default
@@ -68,6 +65,12 @@ program gc_particles
 
   write(*,*) 'Computing derived fields...'
   call compute_derived_fields(grid)
+  if (trim(cfg%field_source) == 'file') then
+     write(*,*) 'Computing electric field from Vplas and B...'
+     call compute_electric_field(grid, cfg)
+  end if
+  write(*,*) 'Writing grid fields to: ', trim(cfg%output_dir)//'/'//trim(cfg%output_prefix)//'_fields.dat'
+  call write_fields(cfg, grid)
 
   call init_random_seed(cfg%random_seed)
   write(*,*) 'Initializing particles...'
@@ -91,7 +94,6 @@ program gc_particles
       call write_trajectory(cfg, traj_unit, 0, 0.0_dp, part)
       call write_energy_evolution(cfg, grid, energy_unit, 0, 0.0_dp, part)
       call write_velocity_evolution(cfg, grid, velocity_unit, 0, 0.0_dp, part)
-      call write_fields(cfg, grid)
   else
       traj_unit = -1 ! No escribo nada
       energy_unit = -1
