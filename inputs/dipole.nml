@@ -1,17 +1,16 @@
 &run_config
-  field_source = "file" ! ===== 1. FUENTE DE CAMPOS =====
-  file_type = "txt"
-  field_file = "../karampelas/karampelas_B_Vplas_data.txt"
+  field_source = "dipole" ! ===== 1. FUENTE DE CAMPOS =====
 
   nx = 100 ! ===== 2. DOMINIO Y GRILLA =====
   ny = 100
-  nz = 474
-  xmin = -1.98d6
-  xmax = 1.98d6
-  ymin = -1.98d6
-  ymax = 1.98d6
-  zmin = 0.04901961d6
-  zmax = 199.951d6
+  nz = 100
+
+  xmin = -3.189d7
+  xmax =  3.189d7
+  ymin = -3.189d7
+  ymax =  3.189d7
+  zmin = -1.2756d7
+  zmax =  1.2756d7
 
   bx0 = 0.0d0 ! ===== 3. PARAMETROS FISICOS =====
   by0 = 0.0d0
@@ -20,15 +19,17 @@
   ey0 = 0.0d0
   ez0 = 0.0d0
 
-  dipole_B0 = 3.07d-5
+  dipole_B0 = 3.07d-5 ! ====== PARAMETROS DE DIPOLO ======
   dipole_rT = 6.378d6
-  B0_loop = 4.0d-3
+
+
+  B0_loop = 4.0d-3 ! ====== PARAMETROS DE LOOP ======
   L0 = 1.0d7
   E0_loop = 2.0d-2
   electric_loop = .true.
  
 
-  eta_magnetic = 1.0d6 ! ======== DEFINICIÓN DE ETA MAGNÉTICO ========
+  eta_magnetic = 1.0d7 ! ======== DEFINICIÓN DE ETA MAGNÉTICO ========
 
   loop_azimuthal_zmin_1 = -6.625d0
   loop_azimuthal_zmax_1 = -5.375d0
@@ -37,11 +38,11 @@
   loop_azimuthal_factor_1 = 1.0d0
   loop_azimuthal_factor_2 = -1.0d0
 
-  q_particle = -1.602d-19 ! ===== 4. PROPIEDADES DE PARTICULAS =====
-  m_particle = 9.109d-31
+  q_particle = 1.602d-19 !(protón) ! ===== 4. PROPIEDADES DE PARTICULAS =====
+  m_particle = 1.6726d-27 !(protón)
   kb = 1.381d-23
-  npart = 200000
-  nsteps = 1500
+  npart = 1
+  nsteps = 50000
   dt = 1.0d-3
   temperature = 2.0d6
 
@@ -69,7 +70,7 @@
 
   write_trajectories = .true. ! ===== 9. TRAYECTORIAS =====
   trajectory_stride = 1
-  trajectory_npart = 10
+  trajectory_npart = 1
   trajectory_nids = 0
 
 &end
