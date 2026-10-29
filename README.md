@@ -1,6 +1,6 @@
 # TP-GURIS
 
-**GURIS** (*Test Particle Guiding-center Unified Relativistic Integrator for MHD Simulations*) is a Fortran code for test-particle transport in prescribed three-dimensional electromagnetic fields. The current implementation follows guiding-center variables, not the full gyromotion around the magnetic field.
+**TP-GURIS** (*Test Particle Guiding-center Unified Relativistic Integrator for MHD Simulations*) is a Fortran code for test-particle transport in prescribed three-dimensional electromagnetic fields. The current implementation follows guiding-center variables, not the full gyromotion around the magnetic field.
 
 This document describes the code as it exists now, including the recent reconstruction of the electric field from the plasma velocity and `curl(B)`.
 
