@@ -28,7 +28,7 @@
   electric_loop = .true.
  
 
-  eta_magnetic = 1.0d7 ! ======== DEFINICIÓN DE ETA MAGNÉTICO ========
+  eta_magnetic = 1.0d7! ======== DEFINICIÓN DE ETA MAGNÉTICO ========
 
   loop_azimuthal_zmin_1 = -6.625d0
   loop_azimuthal_zmax_1 = -5.375d0
@@ -40,10 +40,10 @@
   q_particle = -1.602d-19 ! ===== 4. PROPIEDADES DE PARTICULAS =====
   m_particle = 9.109d-31
   kb = 1.381d-23
-  npart = 200000
-  nsteps = 1500
+  npart = 1000000
+  nsteps = 1000
   dt = 1.0d-3
-  temperature = 2.0d6
+  temperature = 10.0d6
 
   particle_position_mode = 2 ! ===== 5. INYECCION Y CONDICIONES =====
   particle_cylinder_radius = 1.2d6
