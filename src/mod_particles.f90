@@ -53,7 +53,7 @@ contains
     call allocate_particles(part,cfg%npart)
 
     ! sigma_v = sqrt(2*kb * T / m)
-    sigma_v = sqrt(2.0_dp*cfg%kb*cfg%temperature/cfg%m_particle)
+    sigma_v = sqrt(cfg%kb*cfg%temperature/cfg%m_particle)
     eps = 1.0e-12_dp
 
      ! Los parámetros del cilindro sólo se necesitan para una distribución
