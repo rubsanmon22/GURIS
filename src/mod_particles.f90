@@ -82,6 +82,7 @@ contains
     ! MAIN LOOP DE PARTÍCULAS
     
     do ip=1, part%np
+
     !print*, "Entramos al loop"
       if (cfg%npart == 1) then
         ! ====================================================================
@@ -176,7 +177,6 @@ contains
 
       end if
 
-    part%active(ip) = .true. ! Inicialmente todas las partículas están activas 
 
     end do
   end subroutine initialize_particles

@@ -1,7 +1,7 @@
 &run_config
   field_source = "file" ! ===== 1. FUENTE DE CAMPOS =====
   file_type = "txt"
-  field_file = "/home/rubsanmon/Escritorio/GS/vtk-karampelas/guris_DT0004_4x4_z60_140/karampelas_DT0004_4x4_z60_140_SI.txt"
+  field_file = "/home/rubsanmon/Escritorio/GS/fomo/datos/guris_DT0004_4x4_z60_140/karampelas_DT0004_4x4_z60_140_SI.txt"
 
   nx = 100 ! ===== 2. DOMINIO Y GRILLA =====
   ny = 100
@@ -28,7 +28,7 @@
   electric_loop = .true.
  
 
-  eta_magnetic = 1.285d6! ======== DEFINICIÓN DE ETA MAGNÉTICO ========
+  eta_magnetic = 1.285d7! ======== DEFINICIÓN DE ETA MAGNÉTICO ========
 
   loop_azimuthal_zmin_1 = -6.625d0
   loop_azimuthal_zmax_1 = -5.375d0
@@ -37,18 +37,18 @@
   loop_azimuthal_factor_1 = 1.0d0
   loop_azimuthal_factor_2 = -1.0d0
 
-  q_particle = -1.602d-19 ! ===== 4. PROPIEDADES DE PARTICULAS =====
-  m_particle = 9.109d-31
-  kb = 1.381d-23
-  npart = 10000000
-  nsteps = 2000
-  dt = 1.0d-3
+  q_particle = -1.602176634d-19 ! ===== 4. PROPIEDADES DE PARTICULAS =====
+  m_particle = 9.1093837d-31
+  kb = 1.380649d-23
+  npart = 1000000
+  nsteps = 4000
+  dt = 5.0d-4
   temperature = 1.0d6
 
   particle_position_mode = 2 ! ===== 5. INYECCION Y CONDICIONES =====
-  particle_cylinder_radius = 1.5d6
-  particle_cylinder_zmin = 65.0d6 !
-  particle_cylinder_zmax = 135.0d6 !
+  particle_cylinder_radius = 1.6d6
+  particle_cylinder_zmin = 8.50d7 !
+  particle_cylinder_zmax = 1.15d8 !
 
 
   boundary_condition = "remove" ! ===== 6. CONDICIONES DE CONTORNO =====
@@ -68,8 +68,8 @@
 
 
   write_trajectories = .true. ! ===== 9. TRAYECTORIAS =====
-  trajectory_stride = 1
-  trajectory_npart = 10
+  trajectory_stride = 10
+  trajectory_npart = 20
   trajectory_nids = 0
 
 &end
